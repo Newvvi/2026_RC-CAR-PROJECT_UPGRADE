@@ -1,5 +1,7 @@
 # 02. 학습 실험
 
+> **2026-11-25 추가 · 읽는 법:** 날짜 폴더는 그 시점의 기록이라 "예정", "진행 중", "아직" 같은 문구는 당시 상태를 뜻한다. 최종 결과는 [`05_final-release`](../05_final-release/), 이후 회고와 재분석은 [`06_retrospective`](../06_retrospective/), 개인 개발 계획은 [`07_post-project`](../07_post-project/)를 본다.
+
 날짜별 학습 설정, 수치, 비교 결과와 선택·중단 근거를 보관합니다. 단순 checkpoint 모음이 아니라 다음 실험을 결정한 이유와 최종 모델이 만들어진 경로를 확인하는 영역입니다.
 
 ## 실험 이력
@@ -13,6 +15,7 @@
 | 2026-08-17 | [`r22-r24-screening`](2026-08-17_r22-r24-screening/) | weight decay·384 직접 입력·480 직접 입력이 기존 champion을 넘지 못해 중단 |
 | 2026-08-18 | [`r25-r31-and-longrun-study`](2026-08-18_r25-r31-and-longrun-study/) | 640×480 계열에서 mAP 개선을 확인하고 selective INT8 후보를 생성 |
 | 2026-08-18 | [`R32~R37 resolution screening`](2026-08-20_final-resolution-search/) | 512~768 해상도 병렬 탐색. 최종 비교 폴더에 R32~R50 집계 결과를 통합 |
+| 2026-08-19 | [`school-results`](2026-08-19_school-results/) | 연휴 장기학습 6대의 원본 결과 ZIP. 320 장기 학습은 최고 0.244~0.252, 고해상도 학습 후 320 미세조정은 0.200~0.232로 하락 (README 2026-11-25 추가) |
 | 2026-08-19 | [`hard-negative-study`](2026-08-19_hard-negative-study/) | 운동장 empty-negative 343장 실험. S1·S2 FP는 감소했지만 R46 개선이 일관되지 않아 최종 원본에는 미적용 |
 | 2026-08-20 | [`final-resolution-search`](2026-08-20_final-resolution-search/) | R33의 mAP 최고와 R46의 배포 균형을 비교해 `R46 / 448×336 / seed15 / epoch25`를 최종 경량화 원본으로 선정 |
 

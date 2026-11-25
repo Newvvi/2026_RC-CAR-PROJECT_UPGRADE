@@ -8,9 +8,9 @@ Raspberry Pi 기반 RC카가 낮 시간 운동장에서 여러 사람을 실시�
 >
 > **배포 방식:** OpenCV C++ 카메라 → ONNX Runtime C++ CPU → 선택적 QDQ INT8
 >
-> **최종 카메라 입력:** 320×240, BGR, 고정 화각
+> **최종 카메라 입력:** 320×240, BGR, 고정 화각 (팀 통합 코드의 실제 상태는 [`INTEGRATION_CONTRACT.md`의 2026-11-25 확인 노트](05_final-release/2026-08-20_tail004/INTEGRATION_CONTRACT.md) 참고)
 >
-> **마지막 정리:** 2026-08-21 (2026-08-20까지의 개발·선택 결과 반영)
+> **마지막 정리:** 2026-11-25 (회고·R46 오류 분석·개인 개발 계획 추가). 개발과 모델 선택 결과는 2026-08-20 기준
 
 ## 빠른 길찾기
 
@@ -23,6 +23,9 @@ Raspberry Pi 기반 RC카가 낮 시간 운동장에서 여러 사람을 실시�
 | TAIL004 경량화 비교 | [`2026-08-20_r46-tail004-final`](03_lightweight-deployment/2026-08-20_r46-tail004-final/) |
 | Hard-negative 실험 | [`2026-08-19_hard-negative-study`](02_training-experiments/2026-08-19_hard-negative-study/) |
 | 초기부터의 모델 개발 | [`01_model-development`](01_model-development/) |
+| 의사결정 기록 D1~D16 (2026-11-25) | [`06_retrospective/2026-11-25_decision-record`](06_retrospective/2026-11-25_decision-record/) |
+| R46 오류 분석 (2026-11-25) | [`06_retrospective/2026-11-25_r46-error-analysis`](06_retrospective/2026-11-25_r46-error-analysis/) |
+| 개인 개발 로드맵 (2026-11-25) | [`07_post-project`](07_post-project/) |
 
 ## 1. 최종 모델 요약
 
@@ -133,18 +136,24 @@ OpenCV C++ camera.read(frame)
 - 거리(m)는 학습 목표가 아니라 이미지 속 사람 픽셀 크기와 화각에 의해 결정됩니다.
 - confidence `0.25`는 최종 시작값이며, 낮 운동장 실측에서 FP/FN을 기록해 조정해야 합니다.
 - 새 운동장 구조물을 반복 오탐하면 사람이 없는 이미지를 hard-negative로 추가할 수 있지만, 기존 validation/test와 분리하고 재학습 전후 Recall을 함께 확인해야 합니다.
-- 모델의 최종 정확도와 실제 시스템 FPS·온도는 Raspberry Pi의 C++ 통합 실행에서 다시 측정해야 합니다.
+- 모델의 최종 정확도와 실제 시스템 FPS·온도는 Raspberry Pi의 C++ 통합 실행에서 다시 측정해야 합니다. TAIL004의 통합 수치표는 아직 없습니다(2026-11-25 기준).
+- 위 성능은 모두 Valid 기준이며 Test split은 아직 평가하지 않았습니다.
+- 재분석 결과 같은 epoch에서 F1이 가장 높은 기준 점수는 0.25가 아니라 약 0.19였고(F1 0.598), 학습 후반에는 작은 사람 Recall이 떨어지는 과적합이 있었습니다([R46 오류 분석](06_retrospective/2026-11-25_r46-error-analysis/)).
 
 ## 7. 저장소 구조
 
 ```text
-ai-model/
+rc-car-person-detection/
 ├─ 01_model-development/       데이터 분할, 모델·학습 기반 코드
 ├─ 02_training-experiments/    날짜별 학습 설정, 결과, 비교와 선택
 ├─ 03_lightweight-deployment/  ONNX/INT8 변환과 Pi·카메라 검증
 ├─ 04_team-integration/        다른 파트와의 인터페이스 자료
-└─ 05_final-release/           최종 TAIL004 배포 패키지
+├─ 05_final-release/           최종 TAIL004 배포 패키지
+├─ 06_retrospective/           2026-11-25 회고, 의사결정 기록, 재분석
+└─ 07_post-project/            프로젝트 이후 개인 개발 (하드웨어 실기 검증·성능 개선)
 ```
+
+날짜 폴더는 그 시점의 기록입니다. 당시의 "예정", "진행 중" 문구는 고치지 않고, 이후 사실은 06·07 또는 각 문서 끝의 날짜 표기 추가 노트로 덧붙입니다.
 
 ## 8. 저장 원칙
 

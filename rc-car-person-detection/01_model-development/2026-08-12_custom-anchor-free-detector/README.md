@@ -200,3 +200,7 @@ MX570 A 4GB, 전체 Train/Valid 데이터, AMP, batch 4 기준입니다.
 - [2026-08-14: Round 2 7개 분석과 Round 3 설정](../../02_training-experiments/2026-08-14_round2-seven-run-analysis-and-round3-search/README.md)
 - [2026-08-14: Round 3 30-epoch 결과와 연휴 장시간 6대 계획](../../02_training-experiments/2026-08-14_round3-30epoch-screening-and-longrun-plan/README.md)
 - [2026-08-14: results.7 장기 추세와 results.14 기반 홈 최종 성능 탐색](../../02_training-experiments/2026-08-14_home-final-performance-search/README.md)
+
+## 이후 결과 (2026-11-25 추가)
+
+위 문서는 2026-08-12~13 시점 기록이다. 이 구조(FPN48, expansion 2.0, box weight 2.0, center radius 1.5)를 유지한 채 해상도·seed를 탐색해 [`R46 (448×336, seed15, epoch25)`](../../02_training-experiments/2026-08-20_final-resolution-search/)을 최종 학습 원본으로, [`TAIL004`](../../05_final-release/2026-08-20_tail004/)를 최종 배포 모델로 정했다. 최종 Test 평가는 아직 하지 않았다. 학습 기록 재분석은 [`06_retrospective/2026-11-25_r46-error-analysis`](../../06_retrospective/2026-11-25_r46-error-analysis/).

@@ -1,5 +1,7 @@
 # 03. 경량화 및 Raspberry Pi 배포
 
+> **2026-11-25 추가 · 읽는 법:** 날짜 폴더는 그 시점의 기록이라 "예정", "진행 중", "아직" 같은 문구는 당시 상태를 뜻한다. 최종 결과는 [`05_final-release`](../05_final-release/), 이후 회고와 재분석은 [`06_retrospective`](../06_retrospective/), 개인 개발 계획은 [`07_post-project`](../07_post-project/)를 본다.
+
 PyTorch checkpoint를 ONNX로 변환하고 FP32, full INT8, selective INT8을 비교한 뒤 실제 카메라와 Raspberry Pi에서 정확도·지연시간·FPS·발열·False Positive를 검증한 기록입니다.
 
 ## 날짜별 기록

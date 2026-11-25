@@ -247,3 +247,7 @@ Detection / bbox / FPS 검증
         ↓
 최종 배포 방식 결정
 ```
+
+## 모델 계보 메모 (2026-11-25 추가)
+
+이 폴더의 임시 모델은 문서·카탈로그에서 "temporary v4"로 불렸지만, `01_model-development/2026-08-06_legacy-v2-prototype` 계열의 `person_detector_training_v4.ipynb`(선생님 코드 기반, anchor 방식)와는 **다른 모델**이다. 출력이 `[1, 5, 15, 20]`인 단일 grid, anchor 없음, DSConv + Residual, 약 287만 파라미터의 **독자 계열 초기 모델**이며, 이후 모델 자체를 가볍게 하기 위해 P2~P5 FPN48 anchor-free 구조(rc_detector, 약 32만 파라미터)로 재설계했다. 계보 전체는 [`06_retrospective/2026-11-25_decision-record`](../../06_retrospective/2026-11-25_decision-record/).

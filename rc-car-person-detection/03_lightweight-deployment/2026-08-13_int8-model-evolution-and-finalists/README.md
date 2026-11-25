@@ -150,3 +150,6 @@ Raspberry Pi 시험에서는 FP32, Percentile, MinMax를 같은 카메라·장�
 - 최신 `results.4` FP32/INT8 생성·평가·Pi 시험 코드: [`../2026-08-13_results4-pi-model-variants`](../2026-08-13_results4-pi-model-variants/)
 - 전체 수치 CSV: [`MODEL_COMPARISON.csv`](MODEL_COMPARISON.csv)
 
+## 이후 결과 (2026-11-25 추가)
+
+이 문서의 "최종 배포본 확정은 아직 아닙니다"는 2026-08-13 시점 상태다. 이후 전체 INT8이 무인 장면에서 오탐을 크게 늘린다는 것을 확인했고(2026-08-16), 계층별 민감도 분석(2026-08-18)을 거쳐 2026-08-20에 선택적 INT8 [`TAIL004`](../2026-08-20_r46-tail004-final/)로 확정했다.

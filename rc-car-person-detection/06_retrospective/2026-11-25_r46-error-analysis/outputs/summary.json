@@ -1,0 +1,24 @@
+{
+  "history": "rc-car-person-detection\\02_training-experiments\\2026-08-20_final-resolution-search\\runs\\r46_final448_seed15_100e\\history.csv",
+  "epochs": 90,
+  "best_map_epoch": 25,
+  "best_map50_95": 0.261832,
+  "best_epoch_tp_fp_fn": [
+    5121,
+    1144,
+    7283
+  ],
+  "best_epoch_f1_at_0.25": 0.5486,
+  "best_epoch_best_f1": 0.5977,
+  "best_epoch_best_f1_threshold": 0.1859,
+  "valid_loss_min_epoch": 27,
+  "valid_loss_min": 1.5761,
+  "last_epoch_map50_95": 0.22199,
+  "last_epoch_valid_loss": 1.7672,
+  "valid_gt_by_size": {
+    "tiny <16px": 1426,
+    "small 16-32px": 1858,
+    "medium 32-96px": 6116,
+    "large >=96px": 3004
+  }
+}

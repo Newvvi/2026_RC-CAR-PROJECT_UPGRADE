@@ -1,0 +1,23 @@
+# 2026-11-25 추가: 개인 개발용 제외 규칙
+# 데이터셋과 원본 영상·사진 (초상권, 용량)
+data/
+datasets/
+*.mp4
+*.avi
+*.mov
+calibration_images/
+
+# 로컬 환경과 캐시
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+
+# 학습 중간 산출물 (대표 best.pt만 실험 폴더에 직접 추가)
+runs_tmp/
+**/checkpoints/last.pt
+*.tmp
