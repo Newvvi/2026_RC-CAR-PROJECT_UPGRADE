@@ -107,6 +107,7 @@
     "height": 720,
     "repaint_hz": 15,
     "fullscreen": false,
+    "maximized": true,
     "drive_mode": "latch",
     "idle_stop_s": 15
   }

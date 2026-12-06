@@ -6,6 +6,7 @@
 #include <chrono>
 
 class QComboBox;
+class QGridLayout;
 class QLabel;
 class QPushButton;
 class QTimer;
@@ -20,6 +21,7 @@ protected:
     void changeEvent(QEvent* e) override;
     void focusOutEvent(QFocusEvent* e) override;
     void hideEvent(QHideEvent* e) override;
+    void resizeEvent(QResizeEvent* e) override;
     bool eventFilter(QObject* obj, QEvent* e) override;   // any user input refreshes the idle-stop timer
     void closeEvent(QCloseEvent* e) override;
 
@@ -39,6 +41,11 @@ private:
     QString note_;                 // transient banner message (e.g. idle stop)
     Tp noteUntil_{};
     void moveMount(double dPan, double dTilt);
+    void relayout();   // row/column weights for wide vs tall windows
+    QGridLayout* grid_ = nullptr;
+    QWidget* controls_ = nullptr;
+    int layoutMode_ = -1;   // 0 wide, 1 tall
+    double fontPt_ = 0;
     rcui::BarGauge *panGauge_, *tiltGauge_;
     int held_ = 0;                 // +1 forward, -1 reverse, 0 none (last pressed wins)
     QPushButton* heldButton_ = nullptr;   // non-null while the hold comes from a mouse button

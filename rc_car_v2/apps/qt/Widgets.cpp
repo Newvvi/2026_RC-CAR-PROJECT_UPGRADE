@@ -8,9 +8,13 @@
 namespace rcui {
 
 // ---------------------------------------------------------------- StatusLamp
-StatusLamp::StatusLamp(const QString& name, QWidget* parent) : QWidget(parent), name_(name) {
-    setMinimumSize(110, 30);
+StatusLamp::StatusLamp(const QString& name, QWidget* parent) : QWidget(parent), name_(name) {}
+
+QSize StatusLamp::minimumSizeHint() const {
+    const QFontMetrics fm(font());
+    return {fm.horizontalAdvance(name_ + QStringLiteral("  DISABLED")) + fm.height() * 2, fm.height() * 2};
 }
+QSize StatusLamp::sizeHint() const { return minimumSizeHint(); }
 
 void StatusLamp::setState(const QColor& colour, const QString& text, const QString& tooltip) {
     if (colour == colour_ && text == text_ && tooltip == toolTip()) return;
@@ -23,23 +27,25 @@ void StatusLamp::setState(const QColor& colour, const QString& text, const QStri
 void StatusLamp::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    const int d = 16, cy = height() / 2;
+    const int d = fontMetrics().height(), cy = height() / 2;   // everything scales with the font
     p.setPen(QPen(colour_.darker(160), 1.5));
     p.setBrush(colour_);
-    p.drawEllipse(QPoint(d, cy), d / 2, d / 2);
+    p.drawEllipse(QPoint(d, cy), d * 45 / 100, d * 45 / 100);
     QFont f = font();
     f.setBold(true);
     p.setFont(f);
     p.setPen(palette().text().color());
-    p.drawText(QRect(d * 2 + 2, 0, width() - d * 2 - 2, height()), Qt::AlignVCenter | Qt::AlignLeft,
+    p.drawText(QRect(d * 2, 0, width() - d * 2, height()), Qt::AlignVCenter | Qt::AlignLeft,
                name_ + "  " + text_);
 }
 
 // ---------------------------------------------------------------- BarGauge
 BarGauge::BarGauge(const QString& title, double min, double max, double zero, const QString& unit, QWidget* parent)
     : QWidget(parent), title_(title), unit_(unit), min_(min), max_(max), zero_(zero) {
-    setMinimumHeight(36);
 }
+
+QSize BarGauge::minimumSizeHint() const { return {120, static_cast<int>(fontMetrics().height() * 2.4)}; }
+QSize BarGauge::sizeHint() const { return {300, static_cast<int>(fontMetrics().height() * 2.6)}; }
 
 void BarGauge::setValue(double v, double setpoint) {
     if (v == value_ && ((std::isnan(setpoint) && std::isnan(set_)) || setpoint == set_)) return;
@@ -58,7 +64,8 @@ void BarGauge::setRange(double min, double max, double zero) {
 void BarGauge::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    const QRectF bar(4, 18, width() - 8, 14);
+    const int th = fontMetrics().height() + 2;
+    const QRectF bar(4, th, width() - 8, std::max(8.0, height() - th - 4.0));
     auto xOf = [&](double v) {
         const double span = std::max(1e-9, max_ - min_);
         return bar.left() + bar.width() * std::clamp((v - min_) / span, 0.0, 1.0);
@@ -76,14 +83,15 @@ void BarGauge::paintEvent(QPaintEvent*) {
         p.drawLine(QPointF(xOf(set_), bar.top() - 3), QPointF(xOf(set_), bar.bottom() + 3));
     }
     p.setPen(palette().text().color());
-    p.drawText(QRectF(4, 0, width() - 8, 16), Qt::AlignVCenter | Qt::AlignLeft, title_);
-    p.drawText(QRectF(4, 0, width() - 8, 16), Qt::AlignVCenter | Qt::AlignRight,
+    p.drawText(QRectF(4, 0, width() - 8, th), Qt::AlignVCenter | Qt::AlignLeft, title_);
+    p.drawText(QRectF(4, 0, width() - 8, th), Qt::AlignVCenter | Qt::AlignRight,
                QString::number(value_, 'f', 0) + unit_);
 }
 
 // ---------------------------------------------------------------- CameraView
 CameraView::CameraView(QWidget* parent) : QWidget(parent) {
-    setMinimumSize(320, 240);
+    setMinimumSize(200, 150);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setAttribute(Qt::WA_OpaquePaintEvent);
 }
 
@@ -140,7 +148,8 @@ void CameraView::paintEvent(QPaintEvent*) {
 
 // ---------------------------------------------------------------- MiniMap
 MiniMap::MiniMap(QWidget* parent) : QWidget(parent) {
-    setMinimumSize(320, 240);
+    setMinimumSize(200, 150);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 }
 
 bool MiniMap::loadMap(const QString& path, double nwLat, double nwLon, double seLat, double seLon) {

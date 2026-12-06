@@ -15,7 +15,8 @@ class StatusLamp : public QWidget {
 public:
     explicit StatusLamp(const QString& name, QWidget* parent = nullptr);
     void setState(const QColor& colour, const QString& text, const QString& tooltip);
-    QSize sizeHint() const override { return {150, 30}; }
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent*) override;
@@ -32,7 +33,8 @@ public:
     void setValue(double v, double setpoint = qQNaN());
     void setRange(double min, double max, double zero);
     void setTitle(const QString& t) { if (t != title_) { title_ = t; update(); } }
-    QSize sizeHint() const override { return {300, 44}; }
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent*) override;

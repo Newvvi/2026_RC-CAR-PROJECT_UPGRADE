@@ -23,6 +23,7 @@ struct CalibrationConfig {
 struct UiConfig {
     int width = 1280, height = 720, repaintHz = 15;
     bool fullscreen = false;
+    bool maximized = true;    // fill the screen (the layout adapts to any window size / aspect)
     double idleStopS = 15.0;  // latch mode: stop after this long without any UI input (VNC dropped); 0 = off
     bool latchDrive = true;   // W/S toggles a continuous run until Space/STOP (false: hold to drive)
 };

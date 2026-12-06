@@ -13,7 +13,9 @@
 #include <QPushButton>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <cmath>
+#include <QResizeEvent>
 
 using rc::DeviceStatus;
 
@@ -31,7 +33,6 @@ QPushButton* MainWindow::makeButton(const QString& text, const QString& tip) {
     auto* b = new QPushButton(text);
     b->setFocusPolicy(Qt::NoFocus);   // keys always go to the window
     b->setToolTip(tip);
-    b->setMinimumHeight(38);
     return b;
 }
 
@@ -39,16 +40,17 @@ MainWindow::MainWindow(rc::AppCore& core) : core_(core) {
     const auto& cfg = core.config();
     setWindowTitle("RC Car v2");
     latch_ = cfg.ui.latchDrive;
-    if (cfg.ui.fullscreen) {
-        showFullScreen();
-    } else {
-        setFixedSize(cfg.ui.width, cfg.ui.height);
-    }
+    resize(cfg.ui.width, cfg.ui.height);   // initial / restored size; the layout adapts to any size
+    setMinimumSize(640, 480);
+    if (cfg.ui.fullscreen) setWindowState(Qt::WindowFullScreen);
+    else if (cfg.ui.maximized) setWindowState(Qt::WindowMaximized);
+    setStyleSheet("QPushButton{min-height:2.1em;}");
     setFocusPolicy(Qt::StrongFocus);
 
     auto* root = new QWidget;
     setCentralWidget(root);
     auto* grid = new QGridLayout(root);
+    grid_ = grid;
     grid->setContentsMargins(8, 8, 8, 8);
     grid->setSpacing(8);
 
@@ -75,21 +77,20 @@ MainWindow::MainWindow(rc::AppCore& core) : core_(core) {
 
     // --- left: camera + info text
     camera_ = new rcui::CameraView;
-    camera_->setMinimumSize(640, 480);
-    grid->addWidget(camera_, 1, 0);
+    // camera_/info_/map_/controls_ are placed by relayout()
     info_ = new QLabel;
     info_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     info_->setTextInteractionFlags(Qt::NoTextInteraction);
     info_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-    grid->addWidget(info_, 2, 0);
 
     // --- right: minimap, gauges, controls
-    auto* right = new QVBoxLayout;
+    controls_ = new QWidget;
+    auto* right = new QVBoxLayout(controls_);
+    right->setContentsMargins(0, 0, 0, 0);
     map_ = new rcui::MiniMap;
     const auto& cal = cfg.calibration;
     if (!map_->loadMap(QString::fromStdString(cal.mapImage), cal.nwLat, cal.nwLon, cal.seLat, cal.seLon))
         map_->setToolTip("map image not found: " + QString::fromStdString(cal.mapImage));
-    right->addWidget(map_, 1);
     const auto& v = cfg.drive.vehicle;
     speedGauge_ = new rcui::BarGauge("Speed", -100, 100, 0, " %");
     steerGauge_ = new rcui::BarGauge("Steer", v.steerMin, v.steerMax, v.steerCenter, "");
@@ -126,7 +127,7 @@ MainWindow::MainWindow(rc::AppCore& core) : core_(core) {
     auto* tiltU = makeButton("Cam ▲ (I)", "tilt one step up");
     auto* tiltD = makeButton("Cam ▼ (K)", "tilt one step down");
     auto* camCentre = makeButton("Cam centre (C)", "centre pan and tilt; also arms the camera servos");
-    for (auto* b : {panL, panR, tiltU, tiltD, camCentre}) { b->setMinimumHeight(36); mount->addWidget(b); }
+    for (auto* b : {panL, panR, tiltU, tiltD, camCentre}) mount->addWidget(b);
     right->addLayout(mount);
     connect(panL, &QPushButton::clicked, this, [this] { moveMount(-1, 0); });
     connect(panR, &QPushButton::clicked, this, [this] { moveMount(+1, 0); });
@@ -136,9 +137,11 @@ MainWindow::MainWindow(rc::AppCore& core) : core_(core) {
     banner_ = new QLabel;
     banner_->setStyleSheet("color:#e6a020;");
     right->addWidget(banner_);
-    grid->addLayout(right, 1, 1, 2, 1);
-    grid->setColumnStretch(0, 0);
-    grid->setColumnStretch(1, 1);
+    grid->addWidget(camera_, 1, 0);
+    grid->addWidget(map_, 1, 1);
+    grid->addWidget(info_, 2, 0);
+    grid->addWidget(controls_, 2, 1);
+    relayout();
 
     auto& vehicle = core_.vehicle();
     if (latch_) {
@@ -208,6 +211,37 @@ void MainWindow::setHeld(int direction, bool on) {
         heldButton_ = nullptr;
         core_.vehicle().stop();
     }
+}
+
+void MainWindow::relayout() {
+    // Widgets sit in a fixed 2x2 grid (camera | map over info | controls); only the weights change with the shape.
+    const int mode = width() >= static_cast<int>(1.55 * height()) ? 0 : 1;
+    if (mode == layoutMode_) return;
+    layoutMode_ = mode;
+    if (mode == 0) {   // wide: map takes the free height, controls/info keep their natural height
+        grid_->setRowStretch(1, 1);
+        grid_->setRowStretch(2, 0);
+        grid_->setColumnStretch(0, 5);
+        grid_->setColumnStretch(1, 4);
+    } else {           // tall / square: the top row (camera + map) gets 60 % of the height
+        grid_->setRowStretch(1, 3);
+        grid_->setRowStretch(2, 2);
+        grid_->setColumnStretch(0, 3);
+        grid_->setColumnStretch(1, 2);
+    }
+}
+
+void MainWindow::resizeEvent(QResizeEvent* e) {
+    QMainWindow::resizeEvent(e);
+    // Scale the UI font with the window so text, gauges and buttons fill larger screens.
+    const double scale = std::sqrt((width() / 1280.0) * (height() / 720.0));   // geometric mean: follows both axes
+    const double pt = std::clamp(10.0 * scale, 10.0, 26.0);
+    if (std::abs(pt - fontPt_) > 0.4) {
+        fontPt_ = pt;
+        // A style sheet is used on purpose: widgets under a style sheet ignore QApplication::setFont.
+        setStyleSheet(QString("QWidget{font-size:%1pt;} QPushButton{min-height:2.1em;}").arg(pt, 0, 'f', 1));
+    }
+    relayout();
 }
 
 void MainWindow::moveMount(double dPan, double dTilt) {

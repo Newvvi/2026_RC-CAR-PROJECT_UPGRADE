@@ -106,3 +106,9 @@ Deferred:
 - Idle stop (latch mode): `ui.idle_stop_s` (default 15, 0 = off). No key/mouse input for that long while running -> stop with a banner; countdown banner for the last 5 s. Qt cannot detect a dropped VNC client, so input silence is the proxy.
 - Tests: `test_mount` (unarmed, first command from centre, clamp, NaN, sanitiser). `ctest` 7/7.
 - Verified on hardware: channel mapping, centre and direction (above) using `rc_mount_test`. Not yet verified: UI buttons/keys J/L/I/K/C on the car, mechanical end limits.
+
+## 13. Responsive UI (2026-12-06)
+- The window is no longer fixed 1280x720: it starts maximized (`ui.maximized`, default true; `ui.fullscreen` still wins) and the layout adapts to any size. VNC on the Pi (wayvnc/labwc) exposes one headless output whose size follows the viewer (seen: 1557x1408, near-square).
+- Fixed 2x2 grid (camera | map over info | controls); only the weights change: wide window (width >= 1.55 x height) -> map takes the free height; tall/square -> top row (camera + map) gets 60 %. Camera/map keep their aspect inside their cell. Font size scales with sqrt(w/1280 x h/720) (10..26 pt, via style sheet, because widgets under a style sheet ignore `QApplication::setFont`); gauges, lamps and buttons size from the font.
+- `--drive simulated` never touches the HAT, so the camera servos do not move in that mode either. Use the default (hardware) drive to move them; wheels should be raised because the motors are live in that mode.
+- `rc_mount_test --via-service` exercises the `DriveService` path used by the UI.
