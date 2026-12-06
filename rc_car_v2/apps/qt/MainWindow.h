@@ -20,6 +20,7 @@ protected:
     void changeEvent(QEvent* e) override;
     void focusOutEvent(QFocusEvent* e) override;
     void hideEvent(QHideEvent* e) override;
+    bool eventFilter(QObject* obj, QEvent* e) override;   // any user input refreshes the idle-stop timer
     void closeEvent(QCloseEvent* e) override;
 
 private:
@@ -28,12 +29,17 @@ private:
     void releaseAll();    // drop held direction + stop (focus loss, Space, close)
     void setHeld(int direction, bool on);
     void toggleDrive(int direction);   // latch mode: same/opposite key stops, otherwise start running
-    bool latch_ = true;
     QPushButton* makeButton(const QString& text, const QString& tip = {});
     static QColor colourOf(rc::DeviceStatus s);
 
     rc::AppCore& core_;
     using Tp = std::chrono::steady_clock::time_point;
+    bool latch_ = true;
+    Tp lastInput_{};               // last user input (key/mouse) - VNC-drop guard for latch mode
+    QString note_;                 // transient banner message (e.g. idle stop)
+    Tp noteUntil_{};
+    void moveMount(double dPan, double dTilt);
+    rcui::BarGauge *panGauge_, *tiltGauge_;
     int held_ = 0;                 // +1 forward, -1 reverse, 0 none (last pressed wins)
     QPushButton* heldButton_ = nullptr;   // non-null while the hold comes from a mouse button
     Tp holdUntil_{};               // dead-man deadline: refreshed by key presses/auto-repeat, or while the button is down

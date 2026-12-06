@@ -25,6 +25,13 @@ struct RobotHatConfig {
     double servoCenterOffset = 0.0;
     double servoMinPulseUs = 500.0, servoMaxPulseUs = 2500.0;
     bool servoReversed = false;
+    // Camera pan/tilt servos (Robot HAT servo timer, channels P0..P3). Angle space = servo command angle
+    // (same convention as steering); the legacy build used P0 centre -80 and P1 centre 0.
+    int panChannel = 0, tiltChannel = 1;
+    double panMin = -90.0, panMax = 20.0, panCenter = -80.0;
+    double tiltMin = -35.0, tiltMax = 65.0, tiltCenter = 0.0;
+    bool panReversed = false, tiltReversed = false;
+    double mountStep = 2.0;
 };
 
 class RobotHat {
@@ -38,11 +45,14 @@ public:
 
     void setSpeed(double percent);   // -100..100
     void setSteering(double angle);  // clamped to steerLimitMin..Max
+    void setPan(double angle);       // clamped to panMin..Max; writes only this servo channel
+    void setTilt(double angle);
     std::string endpoint() const { return i2c_.endpoint(); }
 
 private:
     void setTimer(int timer, std::uint16_t prescaler, std::uint16_t period);
     void setChannelValue(int channel, std::uint16_t value);
+    void writeServo(int channel, double angle, bool reversed, double offset);
     void setDutyPercent(int channel, double percent);
 
     RobotHatConfig cfg_;

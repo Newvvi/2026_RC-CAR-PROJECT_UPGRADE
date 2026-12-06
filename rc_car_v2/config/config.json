@@ -39,6 +39,14 @@
     "heartbeat_timeout_ms": 700,
     "accel_pct_per_sec": 0.0,
     "keepalive_ms": 1000,
+    "mount": {
+      "// note": "camera pan/tilt servos on Robot HAT servo channels; nothing is written to them until the first pan/tilt command. Ranges/centres from legacy main.cpp (P0 pan?, P1 tilt?) - verify on the car; angles beyond +-90 saturate",
+      "pan_channel": 0,
+      "tilt_channel": 1,
+      "pan": { "center": -80.0, "min": -90.0, "max": 20.0, "reversed": false },
+      "tilt": { "center": 0.0, "min": -35.0, "max": 65.0, "reversed": false },
+      "step": 2.0
+    },
     "inhibit_on_camera_stall": true
   },
 
@@ -99,6 +107,7 @@
     "height": 720,
     "repaint_hz": 15,
     "fullscreen": false,
-    "drive_mode": "latch"
+    "drive_mode": "latch",
+    "idle_stop_s": 15
   }
 }

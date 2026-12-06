@@ -8,6 +8,7 @@
 #include "hal/RobotHat.h"
 
 #include <atomic>
+#include <cmath>
 #include <condition_variable>
 #include <memory>
 #include <mutex>
@@ -23,7 +24,17 @@ struct DriveConfig {
     int keepAliveMs = 1000;          // periodic write to detect an unplugged board while idle
 };
 
+// Camera pan/tilt. `armed` is false until the first command: until then the pan/tilt PWM channels are never
+// written (the camera stays wherever it was set by hand) and pan/tilt report the configured centre.
+struct MountState {
+    bool armed = false;
+    double pan = 0, tilt = 0;
+    double panCenter = 0, tiltCenter = 0;
+    bool atCenter() const { return armed && std::abs(pan - panCenter) < 0.5 && std::abs(tilt - tiltCenter) < 0.5; }
+};
+
 struct DriveSnapshot {
+    MountState mount;
     DeviceHealth health;
     VehicleController::State vehicle;
     std::string mode;
@@ -39,6 +50,12 @@ public:
     void start();
     void stop();   // motors off, steering centred, threads joined
     VehicleController& vehicle() { return *vehicle_; }
+    // Camera mount (thread-safe; never throws). Without a board the target is remembered and applied on connect.
+    void mountMove(double dPan, double dTilt);
+    void mountTo(double pan, double tilt);
+    void mountCenter();
+    MountState mount() const;
+    double mountStep() const { return cfg_.hat.mountStep; }
     DriveSnapshot snapshot() const;
 
 private:

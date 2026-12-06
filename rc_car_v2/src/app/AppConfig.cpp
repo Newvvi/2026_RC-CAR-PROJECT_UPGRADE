@@ -113,6 +113,18 @@ bool loadAppConfig(const std::string& path, AppConfig& c, std::string& error) {
     hat.motorLeftChannel = d["motor_channels"]["left"].integer(hat.motorLeftChannel);
     hat.motorRightChannel = d["motor_channels"]["right"].integer(hat.motorRightChannel);
     hat.steerChannel = d["steer_channel"].integer(hat.steerChannel);
+    const Json& mt = d["mount"];
+    hat.panChannel = mt["pan_channel"].integer(hat.panChannel);
+    hat.tiltChannel = mt["tilt_channel"].integer(hat.tiltChannel);
+    hat.panCenter = mt["pan"]["center"].num(hat.panCenter);
+    hat.panMin = mt["pan"]["min"].num(hat.panMin);
+    hat.panMax = mt["pan"]["max"].num(hat.panMax);
+    hat.panReversed = mt["pan"]["reversed"].boolean(hat.panReversed);
+    hat.tiltCenter = mt["tilt"]["center"].num(hat.tiltCenter);
+    hat.tiltMin = mt["tilt"]["min"].num(hat.tiltMin);
+    hat.tiltMax = mt["tilt"]["max"].num(hat.tiltMax);
+    hat.tiltReversed = mt["tilt"]["reversed"].boolean(hat.tiltReversed);
+    hat.mountStep = mt["step"].num(hat.mountStep);
     const Json& st = d["steer"];
     auto& v = c.drive.vehicle;
     v.steerCenter = st["center"].num(v.steerCenter);
@@ -176,6 +188,7 @@ bool loadAppConfig(const std::string& path, AppConfig& c, std::string& error) {
     c.ui.repaintHz = ui["repaint_hz"].integer(c.ui.repaintHz);
     c.ui.fullscreen = ui["fullscreen"].boolean(c.ui.fullscreen);
     c.ui.latchDrive = ui["drive_mode"].str() != "hold";
+    c.ui.idleStopS = ui["idle_stop_s"].num(c.ui.idleStopS);
     return true;
 }
 
@@ -218,6 +231,22 @@ std::vector<std::string> sanitizeConfig(AppConfig& c) {
     clampInt(v.leaseMs, 0, 5000, dv.leaseMs, "drive.lease_ms");
     clampInt(v.heartbeatTimeoutMs, 100, 5000, dv.heartbeatTimeoutMs, "drive.heartbeat_timeout_ms");
     clampInt(c.drive.keepAliveMs, 100, 60000, 1000, "drive.keepalive_ms");
+    {   // camera mount: servo timer channels 0-3, distinct from steering; angles within the physical -90..90
+        auto& h = c.drive.hat;
+        const hal::RobotHatConfig dh;
+        auto axis = [&](double& lo, double& hi, double& ctr, double dlo, double dhi, double dctr, const char* name) {
+            lo = std::clamp(std::isfinite(lo) ? lo : dlo, -90.0, 90.0);
+            hi = std::clamp(std::isfinite(hi) ? hi : dhi, -90.0, 90.0);
+            if (lo >= hi) { w.push_back(std::string("drive.mount.") + name + ": inverted range -> defaults"); lo = dlo; hi = dhi; }
+            ctr = std::clamp(std::isfinite(ctr) ? ctr : dctr, lo, hi);
+        };
+        axis(h.panMin, h.panMax, h.panCenter, dh.panMin, dh.panMax, dh.panCenter, "pan");
+        axis(h.tiltMin, h.tiltMax, h.tiltCenter, dh.tiltMin, dh.tiltMax, dh.tiltCenter, "tilt");
+        if (h.panChannel < 0 || h.panChannel > 3 || h.panChannel == h.steerChannel) h.panChannel = dh.panChannel;
+        if (h.tiltChannel < 0 || h.tiltChannel > 3 || h.tiltChannel == h.steerChannel || h.tiltChannel == h.panChannel) h.tiltChannel = dh.tiltChannel;
+        if (!std::isfinite(h.mountStep) || h.mountStep <= 0) h.mountStep = dh.mountStep;
+    }
+    if (!std::isfinite(c.ui.idleStopS) || c.ui.idleStopS < 0) c.ui.idleStopS = 15.0;
 
     clampInt(c.camera.width, 16, 4096, 448, "camera.width");
     clampInt(c.camera.height, 16, 4096, 336, "camera.height");

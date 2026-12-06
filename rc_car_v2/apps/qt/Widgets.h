@@ -31,6 +31,7 @@ public:
     BarGauge(const QString& title, double min, double max, double zero, const QString& unit, QWidget* parent = nullptr);
     void setValue(double v, double setpoint = qQNaN());
     void setRange(double min, double max, double zero);
+    void setTitle(const QString& t) { if (t != title_) { title_ = t; update(); } }
     QSize sizeHint() const override { return {300, 44}; }
 
 protected:
@@ -46,7 +47,8 @@ class CameraView : public QWidget {
 public:
     explicit CameraView(QWidget* parent = nullptr);
     void setFrame(std::shared_ptr<const cv::Mat> frame);
-    void setDetections(const rc::ai::AiResult& result, bool aiOk);
+    void setDetections(const rc::ai::AiResult& result, bool aiOk, bool showDistance = true);
+    void setOverlay(const QString& text) { overlay_ = text; }   // small caption at the bottom-left
     void setMessage(const QString& msg) { message_ = msg; }
 
 protected:
@@ -56,8 +58,8 @@ private:
     std::shared_ptr<const cv::Mat> frame_;
     QImage image_;
     rc::ai::AiResult result_;
-    bool aiOk_ = false;
-    QString message_;
+    bool aiOk_ = false, showDistance_ = true;
+    QString message_, overlay_;
 };
 
 // Static map image with the car (GPS + heading) and detections projected from camera ground metres.

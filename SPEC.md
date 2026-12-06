@@ -96,3 +96,12 @@ Deferred:
 - Hardware (Robot HAT, `--drive hardware`, wheels raised): steering centre -75 aligned, W/Space/lease/watchdog/exit verified (user confirmed wheels stop).
 - Run: `./build/apps/qt/rc_qt` (needs a display: VNC desktop or `-platform offscreen --screenshot FILE`). `ctest` 6/6.
 - Not yet verified: interactive use over a real VNC session (keyboard/mouse), and a real USB GPS receiver.
+
+## 12. Camera pan/tilt mount + idle stop (2026-12-06)
+- Source: legacy `current_2026-11-25/rc_car_cpp/main.cpp` constants `P0` centre -80 (range -140..20), `P1` centre 0 (range -35..65), `ServoController` channels P0/P1/P2 (P2 = steering); `PERSON_DISTANCE_ESTIMATION.md` section 6 (the camera moves with pan/tilt, so a fixed ground homography is only valid at the calibrated pose). Legacy never drove P0/P1 in code; **which of P0/P1 is pan and which is tilt is a guess (P0 has the wider range -> pan) and must be verified on the car** (swap `pan_channel`/`tilt_channel` or set `reversed` in `drive.mount`).
+- `drive.mount` config (channels, centre/min/max per axis, `reversed`, `step`); angles saturate at the physical +-90 (legacy -140 is effectively -90). `RobotHat::setPan/setTilt`, `DriveService::mountMove/mountTo/mountCenter/mount()`; state in `DriveSnapshot.mount`.
+- Safety: the pan/tilt PWM channels are never written until the first mount command (`armed`), so the camera stays as set by hand; after a board reconnect the last commanded pose is re-applied only if armed.
+- UI: Cam pan/tilt gauges, Cam J/L (pan) I/K (tilt) C (centre) keys and buttons, `MNT` info line. While armed and off-centre, ground distances are hidden (camera overlay + minimap) because the homography is only calibrated at centre. TODO (Phase 3): pan/tilt-aware projection from the calibration guide.
+- Idle stop (latch mode): `ui.idle_stop_s` (default 15, 0 = off). No key/mouse input for that long while running -> stop with a banner; countdown banner for the last 5 s. Qt cannot detect a dropped VNC client, so input silence is the proxy.
+- Tests: `test_mount` (unarmed, first command from centre, clamp, NaN, sanitiser). `ctest` 7/7.
+- Not yet verified on hardware: pan/tilt servo channel mapping, direction and centre values.

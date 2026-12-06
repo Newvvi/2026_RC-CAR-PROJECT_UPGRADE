@@ -38,7 +38,7 @@ void StatusLamp::paintEvent(QPaintEvent*) {
 // ---------------------------------------------------------------- BarGauge
 BarGauge::BarGauge(const QString& title, double min, double max, double zero, const QString& unit, QWidget* parent)
     : QWidget(parent), title_(title), unit_(unit), min_(min), max_(max), zero_(zero) {
-    setMinimumHeight(44);
+    setMinimumHeight(36);
 }
 
 void BarGauge::setValue(double v, double setpoint) {
@@ -58,7 +58,7 @@ void BarGauge::setRange(double min, double max, double zero) {
 void BarGauge::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    const QRectF bar(4, 20, width() - 8, 16);
+    const QRectF bar(4, 18, width() - 8, 14);
     auto xOf = [&](double v) {
         const double span = std::max(1e-9, max_ - min_);
         return bar.left() + bar.width() * std::clamp((v - min_) / span, 0.0, 1.0);
@@ -76,8 +76,8 @@ void BarGauge::paintEvent(QPaintEvent*) {
         p.drawLine(QPointF(xOf(set_), bar.top() - 3), QPointF(xOf(set_), bar.bottom() + 3));
     }
     p.setPen(palette().text().color());
-    p.drawText(QRectF(4, 0, width() - 8, 18), Qt::AlignVCenter | Qt::AlignLeft, title_);
-    p.drawText(QRectF(4, 0, width() - 8, 18), Qt::AlignVCenter | Qt::AlignRight,
+    p.drawText(QRectF(4, 0, width() - 8, 16), Qt::AlignVCenter | Qt::AlignLeft, title_);
+    p.drawText(QRectF(4, 0, width() - 8, 16), Qt::AlignVCenter | Qt::AlignRight,
                QString::number(value_, 'f', 0) + unit_);
 }
 
@@ -94,9 +94,10 @@ void CameraView::setFrame(std::shared_ptr<const cv::Mat> frame) {
                     QImage::Format_BGR888);
 }
 
-void CameraView::setDetections(const rc::ai::AiResult& result, bool aiOk) {
+void CameraView::setDetections(const rc::ai::AiResult& result, bool aiOk, bool showDistance) {
     result_ = result;
     aiOk_ = aiOk;
+    showDistance_ = showDistance;
 }
 
 void CameraView::paintEvent(QPaintEvent*) {
@@ -110,6 +111,12 @@ void CameraView::paintEvent(QPaintEvent*) {
     const QSizeF target = QSizeF(image_.size()).scaled(size(), Qt::KeepAspectRatio);
     const QRectF dst((width() - target.width()) / 2, (height() - target.height()) / 2, target.width(), target.height());
     p.drawImage(dst, image_);
+    if (!overlay_.isEmpty()) {
+        const QRectF r(dst.left() + 6, dst.bottom() - 26, p.fontMetrics().horizontalAdvance(overlay_) + 12, 20);
+        p.fillRect(r, QColor(0, 0, 0, 170));
+        p.setPen(QColor(240, 200, 80));
+        p.drawText(r, Qt::AlignCenter, overlay_);
+    }
     if (!aiOk_ || result_.frameSize.width <= 0) return;
     const double sx = dst.width() / result_.frameSize.width, sy = dst.height() / result_.frameSize.height;
     QFont f = font();
@@ -122,7 +129,7 @@ void CameraView::paintEvent(QPaintEvent*) {
         p.setBrush(Qt::NoBrush);
         p.drawRect(r);
         QString label = QString::number(d.score, 'f', 2);
-        if (i < result_.groundMeters.size())
+        if (showDistance_ && i < result_.groundMeters.size())
             label += QString("  %1 m").arg(std::hypot(result_.groundMeters[i].x, result_.groundMeters[i].y), 0, 'f', 1);
         const QRectF tag(r.left(), std::max(dst.top(), r.top() - 18), p.fontMetrics().horizontalAdvance(label) + 8, 18);
         p.fillRect(tag, QColor(255, 80, 60));

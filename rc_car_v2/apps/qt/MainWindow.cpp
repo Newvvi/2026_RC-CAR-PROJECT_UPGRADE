@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 
+#include <QApplication>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QFontDatabase>
@@ -30,7 +31,7 @@ QPushButton* MainWindow::makeButton(const QString& text, const QString& tip) {
     auto* b = new QPushButton(text);
     b->setFocusPolicy(Qt::NoFocus);   // keys always go to the window
     b->setToolTip(tip);
-    b->setMinimumHeight(44);
+    b->setMinimumHeight(38);
     return b;
 }
 
@@ -92,8 +93,13 @@ MainWindow::MainWindow(rc::AppCore& core) : core_(core) {
     const auto& v = cfg.drive.vehicle;
     speedGauge_ = new rcui::BarGauge("Speed", -100, 100, 0, " %");
     steerGauge_ = new rcui::BarGauge("Steer", v.steerMin, v.steerMax, v.steerCenter, "");
+    const auto& hat = cfg.drive.hat;
+    panGauge_ = new rcui::BarGauge("Cam pan", hat.panMin, hat.panMax, hat.panCenter, "");
+    tiltGauge_ = new rcui::BarGauge("Cam tilt", hat.tiltMin, hat.tiltMax, hat.tiltCenter, "");
     right->addWidget(speedGauge_);
     right->addWidget(steerGauge_);
+    right->addWidget(panGauge_);
+    right->addWidget(tiltGauge_);
 
     auto* pad = new QGridLayout;
     fwd_ = makeButton("▲ FWD (W)", "click: run forward until STOP (latch mode)");
@@ -114,6 +120,19 @@ MainWindow::MainWindow(rc::AppCore& core) : core_(core) {
     pad->addWidget(faster, 0, 2);
     pad->addWidget(stop, 2, 0, 1, 1);
     right->addLayout(pad);
+    auto* mount = new QHBoxLayout;
+    auto* panL = makeButton("Cam ◀ (J)", "pan one step (angle -)");
+    auto* panR = makeButton("Cam ▶ (L)", "pan one step (angle +)");
+    auto* tiltU = makeButton("Cam ▲ (I)", "tilt one step (angle +)");
+    auto* tiltD = makeButton("Cam ▼ (K)", "tilt one step (angle -)");
+    auto* camCentre = makeButton("Cam centre (C)", "centre pan and tilt; also arms the camera servos");
+    for (auto* b : {panL, panR, tiltU, tiltD, camCentre}) { b->setMinimumHeight(36); mount->addWidget(b); }
+    right->addLayout(mount);
+    connect(panL, &QPushButton::clicked, this, [this] { moveMount(-1, 0); });
+    connect(panR, &QPushButton::clicked, this, [this] { moveMount(+1, 0); });
+    connect(tiltU, &QPushButton::clicked, this, [this] { moveMount(0, +1); });
+    connect(tiltD, &QPushButton::clicked, this, [this] { moveMount(0, -1); });
+    connect(camCentre, &QPushButton::clicked, this, [this] { core_.drive().mountCenter(); });
     banner_ = new QLabel;
     banner_->setStyleSheet("color:#e6a020;");
     right->addWidget(banner_);
@@ -138,6 +157,8 @@ MainWindow::MainWindow(rc::AppCore& core) : core_(core) {
     connect(slower, &QPushButton::clicked, this, [&vehicle] { vehicle.changeSpeedSetting(-vehicle.config().speedStep); });
     connect(faster, &QPushButton::clicked, this, [&vehicle] { vehicle.changeSpeedSetting(+vehicle.config().speedStep); });
 
+    lastInput_ = std::chrono::steady_clock::now();
+    qApp->installEventFilter(this);
     controlTimer_ = new QTimer(this);
     controlTimer_->setTimerType(Qt::PreciseTimer);
     connect(controlTimer_, &QTimer::timeout, this, [this] { controlTick(); });
@@ -165,6 +186,14 @@ void MainWindow::controlTick() {
         }
         // Dead-man: a lost key-up (VNC drop, swallowed event) must not keep the lease renewed forever.
         if (now > holdUntil_) { releaseAll(); return; }
+        const double idle = core_.config().ui.idleStopS;
+        if (latch_ && idle > 0 && std::chrono::duration<double>(now - lastInput_).count() > idle) {
+            // Latch mode has no key-release safety net: no input for a while (e.g. VNC dropped) -> stop.
+            note_ = QString("STOPPED: no input for %1 s").arg(idle, 0, 'f', 0);
+            noteUntil_ = now + std::chrono::seconds(8);
+            releaseAll();
+            return;
+        }
         if (!vehicle.drive(held_)) held_ = 0;   // blocked: require a fresh press after the block clears
     }
 }
@@ -179,6 +208,22 @@ void MainWindow::setHeld(int direction, bool on) {
         heldButton_ = nullptr;
         core_.vehicle().stop();
     }
+}
+
+void MainWindow::moveMount(double dPan, double dTilt) {
+    const double step = core_.drive().mountStep();
+    core_.drive().mountMove(dPan * step, dTilt * step);
+}
+
+bool MainWindow::eventFilter(QObject* obj, QEvent* e) {
+    switch (e->type()) {
+        case QEvent::KeyPress: case QEvent::MouseButtonPress: case QEvent::MouseMove: case QEvent::Wheel:
+        case QEvent::TouchBegin: case QEvent::HoverMove:
+            lastInput_ = std::chrono::steady_clock::now();
+            break;
+        default: break;
+    }
+    return QMainWindow::eventFilter(obj, e);
 }
 
 void MainWindow::toggleDrive(int direction) {
@@ -211,6 +256,11 @@ void MainWindow::keyPressEvent(QKeyEvent* e) {
         case Qt::Key_A: case Qt::Key_Left: v.steerBy(-v.config().steerStep); break;
         case Qt::Key_D: case Qt::Key_Right: v.steerBy(+v.config().steerStep); break;
         case Qt::Key_X: if (!repeat) v.steerCenter(); break;
+        case Qt::Key_J: moveMount(-1, 0); break;
+        case Qt::Key_L: moveMount(+1, 0); break;
+        case Qt::Key_I: moveMount(0, +1); break;
+        case Qt::Key_K: moveMount(0, -1); break;
+        case Qt::Key_C: if (!repeat) core_.drive().mountCenter(); break;
         case Qt::Key_Space: if (!repeat) releaseAll(); break;
         case Qt::Key_Plus: case Qt::Key_Equal: if (!repeat) v.changeSpeedSetting(+v.config().speedStep); break;
         case Qt::Key_Minus: case Qt::Key_Underscore: if (!repeat) v.changeSpeedSetting(-v.config().speedStep); break;
@@ -285,26 +335,40 @@ void MainWindow::refresh() {
         camera_->setFrame(pkt.image);
     }
     camera_->setMessage(s.camera.health.ok() ? "waiting for frame..." : QString("CAMERA ") + rc::toString(s.camera.health.status) + "\n" + QString::fromStdString(s.camera.health.detail));
-    camera_->setDetections(s.ai.last, s.ai.health.ok());
+    // Ground distances are calibrated for the centred camera: hide them while pan/tilt is off-centre.
+    const bool distValid = !s.drive.mount.armed || s.drive.mount.atCenter();
+    camera_->setDetections(s.ai.last, s.ai.health.ok(), distValid);
+    camera_->setOverlay(distValid ? QString() : QStringLiteral("camera off-centre: distances hidden"));
     camera_->update();
 
     // map
     const double heading = s.imu.headingTrusted() ? s.imu.sample.headingDeg
                            : (s.gps.fix.hasCourse && s.gps.fix.hasSpeed && s.gps.fix.speedMps > 0.5) ? s.gps.fix.courseDeg : -1.0;
-    map_->setState(s.gps.fixFresh, s.gps.fix.lat, s.gps.fix.lon, heading, s.ai.last.groundMeters, QString::fromStdString(g));
+    map_->setState(s.gps.fixFresh, s.gps.fix.lat, s.gps.fix.lon, heading, distValid ? s.ai.last.groundMeters : std::vector<cv::Point2f>{}, QString::fromStdString(g));
     map_->update();
 
     // gauges
     const auto& v = s.drive.vehicle;
     speedGauge_->setValue(v.driveCommand, held_ != 0 ? held_ * v.speedSetting : v.speedSetting);
     steerGauge_->setValue(v.steering);
+    const auto& m = s.drive.mount;
+    panGauge_->setTitle(m.armed ? "Cam pan" : "Cam pan (not commanded)");
+    tiltGauge_->setTitle(m.armed ? "Cam tilt" : "Cam tilt (not commanded)");
+    panGauge_->setValue(m.pan);
+    tiltGauge_->setValue(m.tilt);
     const bool canDrive = !v.blocked;
     fwd_->setStyleSheet(held_ == +1 ? "background:#2e8b57;color:white;font-weight:bold;" : "");
     rev_->setStyleSheet(held_ == -1 ? "background:#2e8b57;color:white;font-weight:bold;" : "");
     fwd_->setEnabled(canDrive);
     rev_->setEnabled(canDrive);
-    banner_->setText(v.blocked ? "DRIVE BLOCKED: " + QString::fromStdString(v.blockReason)
-                     : v.outputError ? "motor output error" : QString::fromStdString(v.lastEvent));
+    const auto nowTp = std::chrono::steady_clock::now();
+    const double idleS = core_.config().ui.idleStopS;
+    const double idleLeft = idleS - std::chrono::duration<double>(nowTp - lastInput_).count();
+    if (nowTp < noteUntil_) banner_->setText(note_);
+    else if (latch_ && held_ != 0 && idleS > 0 && idleLeft < 5.0)
+        banner_->setText(QString("no input - stopping in %1 s (press any key)").arg(std::max(0.0, idleLeft), 0, 'f', 0));
+    else banner_->setText(v.blocked ? "DRIVE BLOCKED: " + QString::fromStdString(v.blockReason)
+                          : v.outputError ? "motor output error" : QString::fromStdString(v.lastEvent));
 
     // info text
     QString t;
@@ -321,6 +385,8 @@ void MainWindow::refresh() {
     t += QString("IMU  %1").arg(rc::toString(s.imu.health.status));
     if (s.imu.sample.valid) t += QString("  heading %1°  cal %2/3").arg(s.imu.sample.headingDeg, 0, 'f', 0).arg(s.imu.sample.calMag);
     t += "\n";
+    t += m.armed ? QString("MNT  pan %1  tilt %2%3\n").arg(m.pan, 0, 'f', 0).arg(m.tilt, 0, 'f', 0).arg(m.atCenter() ? "" : "  (off-centre)")
+                 : QString("MNT  not commanded (camera as set by hand; press C to centre)\n");
     t += QString("CAM  %1  %2 fps  %3x%4\n").arg(rc::toString(s.camera.health.status)).arg(s.camera.fps, 0, 'f', 0).arg(s.camera.size.width).arg(s.camera.size.height);
     t += QString("AI   %1  %2  infer %3 ms  %4 fps  people %5\n")
              .arg(rc::toString(s.ai.health.status)).arg(QString::fromStdString(s.ai.modelName)).arg(s.ai.avgInferMs, 0, 'f', 0)

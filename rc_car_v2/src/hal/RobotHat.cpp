@@ -70,13 +70,27 @@ void RobotHat::setSpeed(double percent) {
     setDutyPercent(cfg_.motorRightChannel, std::abs(percent));
 }
 
+void RobotHat::writeServo(int channel, double angle, bool reversed, double offset) {
+    double physical = (reversed ? -angle : angle) + offset;
+    physical = std::clamp(physical, -90.0, 90.0);
+    const double pulseUs = cfg_.servoMinPulseUs + (physical + 90.0) * (cfg_.servoMaxPulseUs - cfg_.servoMinPulseUs) / 180.0;
+    setChannelValue(channel, static_cast<std::uint16_t>(std::lround(pulseUs * 4095.0 / 20000.0)));
+}
+
 void RobotHat::setSteering(double angle) {
     if (!std::isfinite(angle)) return;
     angle = std::clamp(angle, cfg_.steerLimitMin, cfg_.steerLimitMax);
-    double physical = (cfg_.servoReversed ? -angle : angle) + cfg_.servoCenterOffset;
-    physical = std::clamp(physical, -90.0, 90.0);
-    const double pulseUs = cfg_.servoMinPulseUs + (physical + 90.0) * (cfg_.servoMaxPulseUs - cfg_.servoMinPulseUs) / 180.0;
-    setChannelValue(cfg_.steerChannel, static_cast<std::uint16_t>(std::lround(pulseUs * 4095.0 / 20000.0)));
+    writeServo(cfg_.steerChannel, angle, cfg_.servoReversed, cfg_.servoCenterOffset);
+}
+
+void RobotHat::setPan(double angle) {
+    if (!std::isfinite(angle)) return;
+    writeServo(cfg_.panChannel, std::clamp(angle, cfg_.panMin, cfg_.panMax), cfg_.panReversed, 0.0);
+}
+
+void RobotHat::setTilt(double angle) {
+    if (!std::isfinite(angle)) return;
+    writeServo(cfg_.tiltChannel, std::clamp(angle, cfg_.tiltMin, cfg_.tiltMax), cfg_.tiltReversed, 0.0);
 }
 
 }  // namespace rc::hal

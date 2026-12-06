@@ -33,6 +33,7 @@ public:
     SystemSnapshot snapshot() const;
     std::shared_ptr<FrameHub> frames() const { return frames_; }
     VehicleController& vehicle() { return drive_->vehicle(); }
+    DriveService& drive() { return *drive_; }
     const AppConfig& config() const { return cfg_; }
 
     std::vector<std::string> modelNames() const;

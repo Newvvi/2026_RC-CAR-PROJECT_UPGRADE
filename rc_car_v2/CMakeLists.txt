@@ -96,7 +96,7 @@ endif()
 # ---------------------------------------------------------------- tests
 if(RC_BUILD_TESTS)
   enable_testing()
-  foreach(t test_json test_nmea test_letterbox test_vehicle test_gps_hotplug test_no_hardware)
+  foreach(t test_json test_nmea test_letterbox test_vehicle test_gps_hotplug test_no_hardware test_mount)
     add_executable(${t} tests/${t}.cpp)
     target_link_libraries(${t} PRIVATE rc_core)
     target_include_directories(${t} PRIVATE tests)

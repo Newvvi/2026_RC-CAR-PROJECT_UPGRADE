@@ -3,6 +3,7 @@
 #include "core/Log.h"
 #include "hal/HalError.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <thread>
@@ -51,6 +52,31 @@ public:
         }
     }
 
+    void setMount(double pan, double tilt) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        pan_ = std::clamp(std::isfinite(pan) ? pan : cfg_.panCenter, cfg_.panMin, cfg_.panMax);
+        tilt_ = std::clamp(std::isfinite(tilt) ? tilt : cfg_.tiltCenter, cfg_.tiltMin, cfg_.tiltMax);
+        armed_ = true;
+        if (simulated_ || !hat_) return;
+        try {
+            hat_->setPan(pan_);
+            hat_->setTilt(tilt_);
+        } catch (const std::exception& e) {
+            dropLocked(e.what());   // the supervisor reconnects and re-applies the mount
+        }
+    }
+
+    MountState mount() const {
+        std::lock_guard<std::mutex> lock(mutex_);
+        MountState m;
+        m.armed = armed_;
+        m.pan = armed_ ? pan_ : cfg_.panCenter;
+        m.tilt = armed_ ? tilt_ : cfg_.tiltCenter;
+        m.panCenter = cfg_.panCenter;
+        m.tiltCenter = cfg_.tiltCenter;
+        return m;
+    }
+
     // Called by the supervisor thread only. Returns status for the health cell.
     DeviceStatus connect(std::string& detail, std::string& endpoint) {
         double steer;
@@ -63,6 +89,13 @@ public:
         try {
             auto hat = std::make_unique<hal::RobotHat>(cfg_);   // leaves motors stopped
             if (hasSteer) hat->setSteering(steer);
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                if (armed_) {   // re-apply only a mount the user has commanded
+                    hat->setPan(pan_);
+                    hat->setTilt(tilt_);
+                }
+            }
             endpoint = hat->endpoint();
             std::lock_guard<std::mutex> lock(mutex_);
             hat_ = std::move(hat);
@@ -85,6 +118,10 @@ public:
         if (!hat_) return false;
         try {
             if (hasSteering_) hat_->setSteering(steering_);
+            if (armed_) {
+                hat_->setPan(pan_);
+                hat_->setTilt(tilt_);
+            }
             return true;
         } catch (const std::exception& e) {
             dropLocked(e.what());
@@ -121,6 +158,8 @@ private:
     std::unique_ptr<hal::RobotHat> hat_;
     double steering_ = 0.0;
     bool hasSteering_ = false;
+    bool armed_ = false;
+    double pan_ = 0.0, tilt_ = 0.0;
     std::string lostReason_;
 };
 
@@ -165,8 +204,21 @@ bool DriveService::sleepInterruptible(int ms) {
 }
 
 DriveSnapshot DriveService::snapshot() const {
-    return {health_.get(), vehicle_->state(), cfg_.mode};
+    return {output_->mount(), health_.get(), vehicle_->state(), cfg_.mode};
 }
+
+void DriveService::mountTo(double pan, double tilt) {
+    if (cfg_.mode != "off") output_->setMount(pan, tilt);
+}
+
+void DriveService::mountMove(double dPan, double dTilt) {
+    const auto m = output_->mount();   // not armed: start from the configured centre
+    mountTo(m.pan + dPan, m.tilt + dTilt);
+}
+
+void DriveService::mountCenter() { mountTo(cfg_.hat.panCenter, cfg_.hat.tiltCenter); }
+
+MountState DriveService::mount() const { return output_->mount(); }
 
 void DriveService::run() {
     try {
