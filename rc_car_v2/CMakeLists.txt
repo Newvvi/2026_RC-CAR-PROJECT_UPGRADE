@@ -81,6 +81,9 @@ target_compile_options(rc_headless PRIVATE -Wall -Wextra)
 add_executable(rc_bench tools/bench.cpp)
 target_link_libraries(rc_bench PRIVATE rc_core)
 
+add_executable(rc_mount_test tools/mount_test.cpp)
+target_link_libraries(rc_mount_test PRIVATE rc_core)
+
 # Qt6 UI is Phase 2 (apps/qt). Detected here so the build summary shows whether it can be built.
 set(RC_HAVE_QT OFF)
 if(NOT RC_BUILD_QT STREQUAL "OFF")

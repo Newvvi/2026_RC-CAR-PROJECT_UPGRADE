@@ -121,10 +121,10 @@ MainWindow::MainWindow(rc::AppCore& core) : core_(core) {
     pad->addWidget(stop, 2, 0, 1, 1);
     right->addLayout(pad);
     auto* mount = new QHBoxLayout;
-    auto* panL = makeButton("Cam ◀ (J)", "pan one step (angle -)");
-    auto* panR = makeButton("Cam ▶ (L)", "pan one step (angle +)");
-    auto* tiltU = makeButton("Cam ▲ (I)", "tilt one step (angle +)");
-    auto* tiltD = makeButton("Cam ▼ (K)", "tilt one step (angle -)");
+    auto* panL = makeButton("Cam ◀ (J)", "pan one step left");
+    auto* panR = makeButton("Cam ▶ (L)", "pan one step right");
+    auto* tiltU = makeButton("Cam ▲ (I)", "tilt one step up");
+    auto* tiltD = makeButton("Cam ▼ (K)", "tilt one step down");
     auto* camCentre = makeButton("Cam centre (C)", "centre pan and tilt; also arms the camera servos");
     for (auto* b : {panL, panR, tiltU, tiltD, camCentre}) { b->setMinimumHeight(36); mount->addWidget(b); }
     right->addLayout(mount);
@@ -211,8 +211,10 @@ void MainWindow::setHeld(int direction, bool on) {
 }
 
 void MainWindow::moveMount(double dPan, double dTilt) {
+    // dPan: +1 = right, dTilt: +1 = up (screen directions); the signs map them to servo angle space.
+    const auto& hat = core_.config().drive.hat;
     const double step = core_.drive().mountStep();
-    core_.drive().mountMove(dPan * step, dTilt * step);
+    core_.drive().mountMove(dPan * step * hat.panRightSign, dTilt * step * hat.tiltUpSign);
 }
 
 bool MainWindow::eventFilter(QObject* obj, QEvent* e) {

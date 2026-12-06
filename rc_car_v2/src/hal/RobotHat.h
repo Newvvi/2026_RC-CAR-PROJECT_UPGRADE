@@ -32,6 +32,8 @@ struct RobotHatConfig {
     double tiltMin = -35.0, tiltMax = 65.0, tiltCenter = 0.0;
     bool panReversed = false, tiltReversed = false;
     double mountStep = 2.0;
+    // Direction of travel in angle space: +1 means a larger angle moves the camera right (pan) / up (tilt).
+    int panRightSign = -1, tiltUpSign = -1;   // bench 2026-12-06: larger P1 = left, larger P0 = down
 };
 
 class RobotHat {

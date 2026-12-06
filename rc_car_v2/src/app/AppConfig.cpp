@@ -125,6 +125,8 @@ bool loadAppConfig(const std::string& path, AppConfig& c, std::string& error) {
     hat.tiltMax = mt["tilt"]["max"].num(hat.tiltMax);
     hat.tiltReversed = mt["tilt"]["reversed"].boolean(hat.tiltReversed);
     hat.mountStep = mt["step"].num(hat.mountStep);
+    hat.panRightSign = mt["pan"]["right_sign"].integer(hat.panRightSign);
+    hat.tiltUpSign = mt["tilt"]["up_sign"].integer(hat.tiltUpSign);
     const Json& st = d["steer"];
     auto& v = c.drive.vehicle;
     v.steerCenter = st["center"].num(v.steerCenter);
@@ -245,6 +247,8 @@ std::vector<std::string> sanitizeConfig(AppConfig& c) {
         if (h.panChannel < 0 || h.panChannel > 3 || h.panChannel == h.steerChannel) h.panChannel = dh.panChannel;
         if (h.tiltChannel < 0 || h.tiltChannel > 3 || h.tiltChannel == h.steerChannel || h.tiltChannel == h.panChannel) h.tiltChannel = dh.tiltChannel;
         if (!std::isfinite(h.mountStep) || h.mountStep <= 0) h.mountStep = dh.mountStep;
+        h.panRightSign = h.panRightSign < 0 ? -1 : 1;
+        h.tiltUpSign = h.tiltUpSign < 0 ? -1 : 1;
     }
     if (!std::isfinite(c.ui.idleStopS) || c.ui.idleStopS < 0) c.ui.idleStopS = 15.0;
 
