@@ -1,0 +1,50 @@
+#pragma once
+#include "Widgets.h"
+#include "app/AppCore.h"
+
+#include <QMainWindow>
+#include <chrono>
+
+class QComboBox;
+class QLabel;
+class QPushButton;
+class QTimer;
+
+class MainWindow : public QMainWindow {
+public:
+    explicit MainWindow(rc::AppCore& core);
+
+protected:
+    void keyPressEvent(QKeyEvent* e) override;
+    void keyReleaseEvent(QKeyEvent* e) override;
+    void changeEvent(QEvent* e) override;
+    void focusOutEvent(QFocusEvent* e) override;
+    void hideEvent(QHideEvent* e) override;
+    void closeEvent(QCloseEvent* e) override;
+
+private:
+    void controlTick();   // 50 ms: heartbeat + hold-to-drive
+    void refresh();       // repaintHz: snapshot -> widgets
+    void releaseAll();    // drop held direction + stop (focus loss, Space, close)
+    void setHeld(int direction, bool on);
+    QPushButton* makeButton(const QString& text, const QString& tip = {});
+    static QColor colourOf(rc::DeviceStatus s);
+
+    rc::AppCore& core_;
+    using Tp = std::chrono::steady_clock::time_point;
+    int held_ = 0;                 // +1 forward, -1 reverse, 0 none (last pressed wins)
+    QPushButton* heldButton_ = nullptr;   // non-null while the hold comes from a mouse button
+    Tp holdUntil_{};               // dead-man deadline: refreshed by key presses/auto-repeat, or while the button is down
+    Tp releaseAt_{};               // debounced key release (release+press pairs while repeating)
+    int releaseDir_ = 0;
+    std::uint64_t shownFrame_ = 0;
+
+    rcui::CameraView* camera_;
+    rcui::MiniMap* map_;
+    rcui::StatusLamp *lampGps_, *lampImu_, *lampMotor_, *lampCam_, *lampAi_;
+    rcui::BarGauge *speedGauge_, *steerGauge_;
+    QLabel *info_, *banner_;
+    QComboBox* models_;
+    QPushButton *fwd_, *rev_;
+    QTimer *controlTimer_, *refreshTimer_;
+};

@@ -1,0 +1,309 @@
+#include "MainWindow.h"
+
+#include <QCloseEvent>
+#include <QComboBox>
+#include <QFontDatabase>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QFocusEvent>
+#include <QHideEvent>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QPushButton>
+#include <QTimer>
+#include <QVBoxLayout>
+#include <cmath>
+
+using rc::DeviceStatus;
+
+QColor MainWindow::colourOf(DeviceStatus s) {
+    switch (s) {
+        case DeviceStatus::Ok: return {60, 190, 90};
+        case DeviceStatus::Fault: return {225, 70, 60};
+        case DeviceStatus::Absent: return {230, 170, 40};
+        case DeviceStatus::Disabled: return {110, 110, 110};
+    }
+    return {110, 110, 110};
+}
+
+QPushButton* MainWindow::makeButton(const QString& text, const QString& tip) {
+    auto* b = new QPushButton(text);
+    b->setFocusPolicy(Qt::NoFocus);   // keys always go to the window
+    b->setToolTip(tip);
+    b->setMinimumHeight(44);
+    return b;
+}
+
+MainWindow::MainWindow(rc::AppCore& core) : core_(core) {
+    const auto& cfg = core.config();
+    setWindowTitle("RC Car v2");
+    if (cfg.ui.fullscreen) {
+        showFullScreen();
+    } else {
+        setFixedSize(cfg.ui.width, cfg.ui.height);
+    }
+    setFocusPolicy(Qt::StrongFocus);
+
+    auto* root = new QWidget;
+    setCentralWidget(root);
+    auto* grid = new QGridLayout(root);
+    grid->setContentsMargins(8, 8, 8, 8);
+    grid->setSpacing(8);
+
+    // --- lamps + model selector (top bar)
+    auto* top = new QHBoxLayout;
+    lampGps_ = new rcui::StatusLamp("GPS");
+    lampImu_ = new rcui::StatusLamp("IMU");
+    lampMotor_ = new rcui::StatusLamp("MOTOR");
+    lampCam_ = new rcui::StatusLamp("CAMERA");
+    lampAi_ = new rcui::StatusLamp("AI");
+    for (auto* l : {lampGps_, lampImu_, lampMotor_, lampCam_, lampAi_}) top->addWidget(l);
+    top->addStretch(1);
+    top->addWidget(new QLabel("Model"));
+    models_ = new QComboBox;
+    models_->setFocusPolicy(Qt::NoFocus);
+    for (const auto& n : core.modelNames()) models_->addItem(QString::fromStdString(n));
+    models_->setCurrentText(QString::fromStdString(core.snapshot().activeModel));
+    connect(models_, &QComboBox::activated, this, [this](int i) {
+        std::string err;
+        if (!core_.switchModel(models_->itemText(i).toStdString(), err)) banner_->setText("model switch failed: " + QString::fromStdString(err));
+    });
+    top->addWidget(models_);
+    grid->addLayout(top, 0, 0, 1, 2);
+
+    // --- left: camera + info text
+    camera_ = new rcui::CameraView;
+    camera_->setMinimumSize(640, 480);
+    grid->addWidget(camera_, 1, 0);
+    info_ = new QLabel;
+    info_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    info_->setTextInteractionFlags(Qt::NoTextInteraction);
+    info_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    grid->addWidget(info_, 2, 0);
+
+    // --- right: minimap, gauges, controls
+    auto* right = new QVBoxLayout;
+    map_ = new rcui::MiniMap;
+    const auto& cal = cfg.calibration;
+    if (!map_->loadMap(QString::fromStdString(cal.mapImage), cal.nwLat, cal.nwLon, cal.seLat, cal.seLon))
+        map_->setToolTip("map image not found: " + QString::fromStdString(cal.mapImage));
+    right->addWidget(map_, 1);
+    const auto& v = cfg.drive.vehicle;
+    speedGauge_ = new rcui::BarGauge("Speed", -100, 100, 0, " %");
+    steerGauge_ = new rcui::BarGauge("Steer", v.steerMin, v.steerMax, v.steerCenter, "");
+    right->addWidget(speedGauge_);
+    right->addWidget(steerGauge_);
+
+    auto* pad = new QGridLayout;
+    fwd_ = makeButton("▲ FWD (W)", "hold to drive forward");
+    rev_ = makeButton("▼ REV (S)", "hold to drive backward");
+    auto* left_ = makeButton("◀ (A)");
+    auto* right_ = makeButton("▶ (D)");
+    auto* centre = makeButton("Centre (X)");
+    auto* stop = makeButton("STOP (Space)");
+    stop->setStyleSheet("QPushButton{background:#c0392b;color:white;font-weight:bold;}");
+    auto* slower = makeButton("Speed − ");
+    auto* faster = makeButton("Speed + ");
+    pad->addWidget(fwd_, 0, 1);
+    pad->addWidget(left_, 1, 0);
+    pad->addWidget(centre, 1, 1);
+    pad->addWidget(right_, 1, 2);
+    pad->addWidget(rev_, 2, 1);
+    pad->addWidget(slower, 0, 0);
+    pad->addWidget(faster, 0, 2);
+    pad->addWidget(stop, 2, 0, 1, 1);
+    right->addLayout(pad);
+    banner_ = new QLabel;
+    banner_->setStyleSheet("color:#e6a020;");
+    right->addWidget(banner_);
+    grid->addLayout(right, 1, 1, 2, 1);
+    grid->setColumnStretch(0, 0);
+    grid->setColumnStretch(1, 1);
+
+    auto& vehicle = core_.vehicle();
+    connect(fwd_, &QPushButton::pressed, this, [this] { setHeld(+1, true); heldButton_ = fwd_; });
+    connect(fwd_, &QPushButton::released, this, [this] { setHeld(+1, false); });
+    connect(rev_, &QPushButton::pressed, this, [this] { setHeld(-1, true); heldButton_ = rev_; });
+    connect(rev_, &QPushButton::released, this, [this] { setHeld(-1, false); });
+    connect(left_, &QPushButton::clicked, this, [&vehicle] { vehicle.steerBy(-vehicle.config().steerStep); });
+    connect(right_, &QPushButton::clicked, this, [&vehicle] { vehicle.steerBy(+vehicle.config().steerStep); });
+    connect(centre, &QPushButton::clicked, this, [&vehicle] { vehicle.steerCenter(); });
+    connect(stop, &QPushButton::clicked, this, [this] { releaseAll(); });
+    connect(slower, &QPushButton::clicked, this, [&vehicle] { vehicle.changeSpeedSetting(-vehicle.config().speedStep); });
+    connect(faster, &QPushButton::clicked, this, [&vehicle] { vehicle.changeSpeedSetting(+vehicle.config().speedStep); });
+
+    controlTimer_ = new QTimer(this);
+    controlTimer_->setTimerType(Qt::PreciseTimer);
+    connect(controlTimer_, &QTimer::timeout, this, [this] { controlTick(); });
+    controlTimer_->start(50);
+    refreshTimer_ = new QTimer(this);
+    connect(refreshTimer_, &QTimer::timeout, this, [this] { refresh(); });
+    refreshTimer_->start(std::max(1, 1000 / std::max(1, cfg.ui.repaintHz)));
+    refresh();
+}
+
+// ---------------------------------------------------------------- control
+void MainWindow::controlTick() {
+    auto& vehicle = core_.vehicle();
+    vehicle.heartbeat();   // if this thread stalls, the vehicle watchdog stops the motors
+    const auto now = std::chrono::steady_clock::now();
+    if (releaseDir_ != 0 && now >= releaseAt_) {   // key release survived the debounce window
+        const int d = releaseDir_;
+        releaseDir_ = 0;
+        setHeld(d, false);
+    }
+    if (held_ != 0) {
+        if (heldButton_) {
+            if (heldButton_->isDown()) holdUntil_ = now + std::chrono::milliseconds(300);
+            else { releaseAll(); return; }   // mouse released outside the button / lost release
+        }
+        // Dead-man: a lost key-up (VNC drop, swallowed event) must not keep the lease renewed forever.
+        if (now > holdUntil_) { releaseAll(); return; }
+        if (!vehicle.drive(held_)) held_ = 0;   // blocked: require a fresh press after the block clears
+    }
+}
+
+void MainWindow::setHeld(int direction, bool on) {
+    if (on) {
+        if (releaseDir_ == direction) releaseDir_ = 0;   // press cancels its pending release
+        held_ = direction;
+        holdUntil_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(800);   // > X11 initial repeat delay
+    } else if (held_ == direction) {
+        held_ = 0;
+        heldButton_ = nullptr;
+        core_.vehicle().stop();
+    }
+}
+
+void MainWindow::releaseAll() {
+    held_ = 0;
+    heldButton_ = nullptr;
+    releaseDir_ = 0;
+    core_.vehicle().stop();
+}
+
+void MainWindow::keyPressEvent(QKeyEvent* e) {
+    auto& v = core_.vehicle();
+    const bool repeat = e->isAutoRepeat();
+    switch (e->key()) {
+        case Qt::Key_W: case Qt::Key_Up: setHeld(+1, true); break;     // repeats refresh the dead-man deadline
+        case Qt::Key_S: case Qt::Key_Down: setHeld(-1, true); break;
+        case Qt::Key_A: case Qt::Key_Left: v.steerBy(-v.config().steerStep); break;
+        case Qt::Key_D: case Qt::Key_Right: v.steerBy(+v.config().steerStep); break;
+        case Qt::Key_X: if (!repeat) v.steerCenter(); break;
+        case Qt::Key_Space: if (!repeat) releaseAll(); break;
+        case Qt::Key_Plus: case Qt::Key_Equal: if (!repeat) v.changeSpeedSetting(+v.config().speedStep); break;
+        case Qt::Key_Minus: case Qt::Key_Underscore: if (!repeat) v.changeSpeedSetting(-v.config().speedStep); break;
+        case Qt::Key_M:
+            if (!repeat && models_->count() > 0) {
+                const int i = (models_->currentIndex() + 1) % models_->count();
+                models_->setCurrentIndex(i);
+                std::string err;
+                core_.switchModel(models_->itemText(i).toStdString(), err);
+            }
+            break;
+        case Qt::Key_Q: case Qt::Key_Escape: if (!repeat) close(); break;
+        default: QMainWindow::keyPressEvent(e); return;
+    }
+}
+
+void MainWindow::keyReleaseEvent(QKeyEvent* e) {
+    if (e->isAutoRepeat()) return;   // X11 sends release+press pairs while repeating
+    switch (e->key()) {
+        // Debounced: some VNC stacks send unflagged release+press pairs while a key repeats.
+        case Qt::Key_W: case Qt::Key_Up: if (held_ == +1) { releaseDir_ = +1; releaseAt_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(60); } break;
+        case Qt::Key_S: case Qt::Key_Down: if (held_ == -1) { releaseDir_ = -1; releaseAt_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(60); } break;
+        default: QMainWindow::keyReleaseEvent(e);
+    }
+}
+
+void MainWindow::changeEvent(QEvent* e) {
+    if ((e->type() == QEvent::ActivationChange && !isActiveWindow()) || e->type() == QEvent::WindowDeactivate ||
+        e->type() == QEvent::WindowBlocked)
+        releaseAll();   // lost focus -> stop
+    QMainWindow::changeEvent(e);
+}
+
+void MainWindow::focusOutEvent(QFocusEvent* e) {
+    releaseAll();
+    QMainWindow::focusOutEvent(e);
+}
+
+void MainWindow::hideEvent(QHideEvent* e) {
+    releaseAll();
+    QMainWindow::hideEvent(e);
+}
+
+void MainWindow::closeEvent(QCloseEvent* e) {
+    controlTimer_->stop();
+    releaseAll();
+    QMainWindow::closeEvent(e);
+}
+
+// ---------------------------------------------------------------- view
+void MainWindow::refresh() {
+    const auto s = core_.snapshot();
+
+    // lamps
+    const auto g = s.gps.label();
+    QColor gc = colourOf(s.gps.health.status);
+    if (g == "NO_FIX") gc = {230, 170, 40};
+    else if (g == "FIX") gc = {60, 190, 90};
+    lampGps_->setState(gc, QString::fromStdString(g), QString::fromStdString(s.gps.health.detail + " " + s.gps.health.endpoint));
+    auto lamp = [](rcui::StatusLamp* l, const rc::DeviceHealth& h, const QString& text) {
+        l->setState(colourOf(h.status), text, QString::fromStdString(h.detail + " " + h.endpoint));
+    };
+    lamp(lampImu_, s.imu.health, rc::toString(s.imu.health.status));
+    lamp(lampMotor_, s.drive.health, rc::toString(s.drive.health.status));
+    lamp(lampCam_, s.camera.health, rc::toString(s.camera.health.status));
+    lamp(lampAi_, s.ai.health, rc::toString(s.ai.health.status));
+
+    // camera
+    const auto pkt = core_.frames()->latest();
+    if (pkt.id != 0 && pkt.id != shownFrame_) {
+        shownFrame_ = pkt.id;
+        camera_->setFrame(pkt.image);
+    }
+    camera_->setMessage(s.camera.health.ok() ? "waiting for frame..." : QString("CAMERA ") + rc::toString(s.camera.health.status) + "\n" + QString::fromStdString(s.camera.health.detail));
+    camera_->setDetections(s.ai.last, s.ai.health.ok());
+    camera_->update();
+
+    // map
+    const double heading = s.imu.headingTrusted() ? s.imu.sample.headingDeg
+                           : (s.gps.fix.hasCourse && s.gps.fix.hasSpeed && s.gps.fix.speedMps > 0.5) ? s.gps.fix.courseDeg : -1.0;
+    map_->setState(s.gps.fixFresh, s.gps.fix.lat, s.gps.fix.lon, heading, s.ai.last.groundMeters, QString::fromStdString(g));
+    map_->update();
+
+    // gauges
+    const auto& v = s.drive.vehicle;
+    speedGauge_->setValue(v.driveCommand, held_ != 0 ? held_ * v.speedSetting : v.speedSetting);
+    steerGauge_->setValue(v.steering);
+    const bool canDrive = !v.blocked;
+    fwd_->setEnabled(canDrive);
+    rev_->setEnabled(canDrive);
+    banner_->setText(v.blocked ? "DRIVE BLOCKED: " + QString::fromStdString(v.blockReason)
+                     : v.outputError ? "motor output error" : QString::fromStdString(v.lastEvent));
+
+    // info text
+    QString t;
+    if (s.gps.health.ok()) {
+        t += QString("GPS  %1 @%2  %3  sats %4/%5  hdop %6\n")
+                 .arg(QString::fromStdString(s.gps.device)).arg(s.gps.baud).arg(QString::fromStdString(g))
+                 .arg(s.gps.fix.satellites).arg(s.gps.satellitesInView).arg(s.gps.fix.hdop, 0, 'f', 1);
+        if (s.gps.fixFresh)
+            t += QString("     %1, %2   %3 m/s\n").arg(s.gps.fix.lat, 0, 'f', 6).arg(s.gps.fix.lon, 0, 'f', 6).arg(s.gps.fix.hasSpeed ? s.gps.fix.speedMps : 0.0, 0, 'f', 1);
+        else t += "     waiting for fix\n";
+    } else {
+        t += "GPS  " + QString::fromStdString(g + " - " + s.gps.health.detail) + "\n     (hot-plug: plug a USB receiver any time)\n";
+    }
+    t += QString("IMU  %1").arg(rc::toString(s.imu.health.status));
+    if (s.imu.sample.valid) t += QString("  heading %1°  cal %2/3").arg(s.imu.sample.headingDeg, 0, 'f', 0).arg(s.imu.sample.calMag);
+    t += "\n";
+    t += QString("CAM  %1  %2 fps  %3x%4\n").arg(rc::toString(s.camera.health.status)).arg(s.camera.fps, 0, 'f', 0).arg(s.camera.size.width).arg(s.camera.size.height);
+    t += QString("AI   %1  %2  infer %3 ms  %4 fps  people %5\n")
+             .arg(rc::toString(s.ai.health.status)).arg(QString::fromStdString(s.ai.modelName)).arg(s.ai.avgInferMs, 0, 'f', 0)
+             .arg(s.ai.fps, 0, 'f', 1).arg(s.ai.last.detections.size());
+    for (std::size_t i = 0; i < s.ai.last.groundMeters.size() && i < 3; ++i)
+        t += QString("       #%1 fwd %2 m  right %3 m\n").arg(i + 1).arg(s.ai.last.groundMeters[i].x, 0, 'f', 1).arg(s.ai.last.groundMeters[i].y, 0, 'f', 1);
+    info_->setText(t);
+}

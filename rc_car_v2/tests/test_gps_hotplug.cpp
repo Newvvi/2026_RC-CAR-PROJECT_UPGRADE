@@ -134,6 +134,32 @@ int main() {
         std::printf("  replugged: %s reconnects=%u\n", gps.snapshot().label().c_str(), gps.snapshot().health.reconnects);
     }
 
+
+    // 6) USB is probed before the built-in UART: a silent ttyAMA* listed first must not delay a ttyUSB* GPS,
+    //    and stop() must stay prompt while a slow UART probe is in progress.
+    {
+        rc::gps::GpsConfig c2 = cfg;
+        c2.candidates = {dir + "/ttyAMA*", dir + "/ttyUSB*"};
+        c2.probeWindowMs = 1000;   // a UART pass would cost >= 2 s
+        c2.bauds = {9600, 38400};
+        FakeGps uart, usb;
+        CHECK(uart.plug(dir + "/ttyAMA0", false));
+        CHECK(usb.plug(dir + "/ttyUSB0", true));
+        rc::gps::GpsService g2(c2);
+        const auto start = rc::Clock::now();
+        g2.start();
+        CHECK(waitFor([&] { return g2.snapshot().label() == "FIX"; }, 1500));
+        CHECK(rc::secondsSince(start) < 1.5);
+        CHECK_EQ_STR(g2.snapshot().device, dir + "/ttyUSB0");
+        std::printf("  usb-first: %s on %s after %.2f s\n", g2.snapshot().label().c_str(), g2.snapshot().device.c_str(), rc::secondsSince(start));
+        usb.unplug();
+        CHECK(waitFor([&] { return g2.snapshot().label() == "NO_GPS"; }, 3000));
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));   // service is now probing the silent UART
+        const auto ts = rc::Clock::now();
+        g2.stop();
+        CHECK(rc::secondsSince(ts) < 0.4);
+    }
+
     const auto t0 = rc::Clock::now();
     gps.stop();
     CHECK(rc::secondsSince(t0) < 1.5);

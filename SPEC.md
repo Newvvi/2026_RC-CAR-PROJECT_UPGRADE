@@ -1,6 +1,6 @@
 # SPEC — RC Car v2 (rc_car_v2/)
 
-Status: Phase 1 (core) done 2026-12-06 · Phase 2 (Qt UI) next · Target: Raspberry Pi 4B (aarch64, Debian 13, g++ 14, OpenCV 4.10, CMake 3.31)
+Status: Phase 1 (core) + Phase 2 (Qt UI) done 2026-12-06 · Phase 3 (AI) next · Target: Raspberry Pi 4B (aarch64, Debian 13, g++ 14, OpenCV 4.10, CMake 3.31)
 Base architecture: `legacy_pi_qt_gps/opt_v2_2026-11-09` · Calibration data from `legacy_pi_qt_gps/current_2026-11-25`
 
 ## 1. Goals
@@ -88,3 +88,11 @@ Fixed: exception guards on every service thread (camera/AI/GPS/IMU/motor/policy)
 Deferred:
 - Phase 4: systemd `ExecStopPost` that writes zero duty to the motor channels (covers SIGKILL/abort).
 - Phase 2: probe USB candidates before the slow `/dev/serial0` pass; split long polls so `stop()` returns in under 200 ms.
+
+## 11. Phase 2 results (Pi 4B, 2026-12-06)
+- `rc_qt` (`apps/qt`): one fixed 1280x720 `QMainWindow`, plain QPainter widgets (no GL/QML), repaint 15 Hz (`ui.repaint_hz`). Camera + AI boxes (score, distance), minimap (`map.jpg`, GPS dot, heading arrow from IMU else GPS course, detections via ground metres), lamps GPS/IMU/MOTOR/CAMERA/AI, speed + steer bars, model combo, drive/steer/centre/speed/STOP buttons. Build: 0 warnings.
+- Driving: hold W/S or the FWD/REV buttons; a 50 ms control tick sends heartbeat + `drive()`, so the 600 ms lease covers lost key-release events. Window focus loss, Space/STOP, close and SIGINT/SIGTERM/SIGHUP all stop the car. Keys: A/D steer, X centre, +/- speed, M model, Q/Esc quit.
+- GPS: USB candidates are probed before the built-in UART (`/dev/serial0`); a USB node plugged in during a UART probe pre-empts it; a vanished node loses its cooldown (re-plug is probed immediately); probe reads are sliced to 100 ms so `stop()` is prompt. `test_gps_hotplug` step 6: silent `ttyAMA*` listed first, `ttyUSB*` GPS -> FIX in 0.15 s, `stop()` < 0.4 s during a UART probe.
+- Hardware (Robot HAT, `--drive hardware`, wheels raised): steering centre -75 aligned, W/Space/lease/watchdog/exit verified (user confirmed wheels stop).
+- Run: `./build/apps/qt/rc_qt` (needs a display: VNC desktop or `-platform offscreen --screenshot FILE`). `ctest` 6/6.
+- Not yet verified: interactive use over a real VNC session (keyboard/mouse), and a real USB GPS receiver.

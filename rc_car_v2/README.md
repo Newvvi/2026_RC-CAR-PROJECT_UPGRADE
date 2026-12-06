@@ -17,7 +17,8 @@ Without `ONNXRUNTIME_ROOT` it still builds; AI then reports `ABSENT (inference r
 ./build/rc_headless --camera synthetic --gps-off --model s1_hn2_320
 ./build/rc_bench --models tail004,s1_hn2_320 --iters 50
 ```
-Keys (terminal): `W/S` or arrows drive (hold), `A/D` steer, `X` centre, `Space` stop, `+/-` speed, `M` next model, `Q` quit.
+Qt UI (needs a display, e.g. VNC): `./build/apps/qt/rc_qt [--drive simulated] [--fullscreen]` — same options as `rc_headless`; `--screenshot FILE` saves the window and exits (use with `QT_QPA_PLATFORM=offscreen`).
+Keys (terminal; the Qt UI uses the same keys, hold W/S): `W/S` or arrows drive (hold), `A/D` steer, `X` centre, `Space` stop, `+/-` speed, `M` next model, `Q` quit.
 
 ## Device states
 | Status | Meaning |

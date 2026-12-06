@@ -149,6 +149,16 @@ bool GpsService::sleepInterruptible(int ms) {
     return !wake_.wait_for(lock, std::chrono::milliseconds(ms), [this] { return stop_.load(); });
 }
 
+// Built-in UART (/dev/serial0 -> ttyAMA0/ttyS0): slow to probe and often a console, so probed after USB.
+static bool isUartNode(const std::string& path) {
+    auto uartName = [](const std::string& p) {
+        const auto base = p.substr(p.find_last_of('/') + 1);
+        return base.rfind("ttyAMA", 0) == 0 || base.rfind("ttyS", 0) == 0 || base.rfind("serial", 0) == 0;
+    };
+    char resolved[PATH_MAX];
+    return uartName(path) || (::realpath(path.c_str(), resolved) && uartName(resolved));   // name or symlink target
+}
+
 std::vector<std::string> GpsService::expandCandidates(const std::vector<std::string>& patterns) {
     std::vector<std::string> out;
     std::set<std::string> seen;   // by resolved path (/dev/serial0 -> /dev/ttyS0)
@@ -200,11 +210,30 @@ void GpsService::run() {
 }
 
 bool GpsService::scanOnce() {
-    const auto candidates = expandCandidates(cfg_.candidates);
+    auto candidates = expandCandidates(cfg_.candidates);
+    // USB first: a plugged-in USB receiver must not wait behind the slow built-in UART probe.
+    std::stable_partition(candidates.begin(), candidates.end(), [](const std::string& p) { return !isUartNode(p); });
+    // A node that disappeared and came back (re-plug) deserves a fresh probe, not the old cooldown.
+    for (auto it = cooldown_.begin(); it != cooldown_.end();) {
+        if (std::find(candidates.begin(), candidates.end(), it->first) == candidates.end()) it = cooldown_.erase(it);
+        else ++it;
+    }
+    const auto known = candidates;   // nodes present at scan start: only a node outside this set pre-empts the UART pass
     std::vector<std::string> tried;
     std::string lastWhy;
+    bool seenUart = false;
     for (const auto& path : candidates) {
         if (stop_.load()) return false;
+        if (isUartNode(path)) {
+            // Before each UART probe, give a freshly plugged USB node priority (restart the scan).
+            if (seenUart || !tried.empty()) {
+                for (const auto& u : expandCandidates(cfg_.candidates)) {
+                    if (isUartNode(u)) continue;
+                    if (std::find(known.begin(), known.end(), u) == known.end()) return false;   // genuinely new node
+                }
+            }
+            seenUart = true;
+        }
         const auto cd = cooldown_.find(path);
         if (cd != cooldown_.end() && Clock::now() < cd->second) continue;
         int fd = -1, baud = 0;
@@ -262,13 +291,16 @@ bool GpsService::probe(const std::string& path, int& fdOut, int& baudOut, std::s
         std::string buf, line;
         const auto deadline = Clock::now() + std::chrono::milliseconds(cfg_.probeWindowMs);
         while (msUntil(deadline) > 0) {
-            const int r = readLine(fd, buf, line, static_cast<int>(std::max<long long>(1, msUntil(deadline))));
+            const int r = readLine(fd, buf, line, static_cast<int>(std::min<long long>(100, std::max<long long>(1, msUntil(deadline)))));   // <=100 ms slices -> stop() is prompt
             if (r < 0) {
                 giveUp();
                 why = "read error";
                 return false;
             }
-            if (r == 0) break;
+            if (r == 0) {   // read timeout slice: keep waiting until the probe window ends, but stay stoppable
+                if (stop_.load()) break;
+                continue;
+            }
             if (nmea::checksumOk(line, true)) {   // detection is always strict
                 rxBuf_ = buf;
                 fdOut = fd;
