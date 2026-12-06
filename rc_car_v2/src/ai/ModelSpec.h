@@ -29,6 +29,7 @@ struct ModelSpec {
     // Runtime
     int intraThreads = 2, interThreads = 1;
     bool allowSpinning = false;       // false: idle ORT threads do not burn CPU
+    std::string provider = "cpu";     // cpu | xnnpack (falls back to cpu if the EP cannot be registered)
 };
 
 }  // namespace rc::ai

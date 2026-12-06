@@ -62,7 +62,7 @@
 
   "ai": {
     "enabled": true,
-    "active_model": "tail004",
+    "active_model": "r46_fp32_reference",
     "retry_ms": 5000,
     "models": {
       "tail004": {
@@ -71,14 +71,14 @@
         "input": { "width": 448, "height": 336, "from_model": true },
         "preprocess": { "letterbox": true, "pad": 114, "color": "rgb", "scale": 0.00392156862745098, "interpolation": "linear" },
         "postprocess": { "format": "boxes_scores_xyxy", "boxes": "boxes", "scores": "scores", "conf": 0.25, "nms": 0.5, "max_det": 100 },
-        "runtime": { "intra_threads": 2, "inter_threads": 1, "spin": false }
+        "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
       },
       "r46_fp32_reference": {
         "path": "../../rc-car-person-detection/05_final-release/2026-08-20_tail004/models/person_detector_r46_fp32_reference.onnx",
         "input": { "width": 448, "height": 336, "from_model": true },
         "preprocess": { "letterbox": true, "pad": 114, "color": "rgb", "interpolation": "linear" },
         "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.25, "nms": 0.5, "max_det": 100 },
-        "runtime": { "intra_threads": 2, "inter_threads": 1, "spin": false }
+        "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
       },
       "s1_hn2_320": {
         "// note": "model deployed on 2026-11-25 (copy from the Pi into rc_car_v2/models/)",
@@ -86,7 +86,7 @@
         "input": { "width": 448, "height": 336, "from_model": true },
         "preprocess": { "letterbox": false, "color": "rgb", "interpolation": "linear" },
         "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.25, "nms": 0.5, "max_det": 100 },
-        "runtime": { "intra_threads": 2, "inter_threads": 1, "spin": false }
+        "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
       }
     }
   },

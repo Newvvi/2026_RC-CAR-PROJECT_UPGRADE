@@ -18,6 +18,18 @@ public:
                 opts.AddConfigEntry("session.inter_op.allow_spinning", "0");
             }
             opts.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
+            std::string provider = "CPU";
+            if (spec.provider == "xnnpack") {
+                try {
+                    // XNNPACK runs its own thread pool; ORT recommends intra_op=1 for the session itself.
+                    opts.AppendExecutionProvider("XNNPACK",
+                        {{"intra_op_num_threads", std::to_string(spec.intraThreads > 0 ? spec.intraThreads : 2)}});
+                    opts.SetIntraOpNumThreads(1);
+                    provider = "XNNPACK";
+                } catch (const std::exception& e) {
+                    provider = std::string("CPU (xnnpack unavailable: ") + e.what() + ")";
+                }
+            }
             session_ = std::make_unique<Ort::Session>(env_, spec.path.c_str(), opts);
 
             Ort::AllocatorWithDefaultOptions alloc;
@@ -37,7 +49,7 @@ public:
             inPtr_ = {inputName_.c_str()};
             outPtr_.clear();
             for (const auto& n : outputNames_) outPtr_.push_back(n.c_str());
-            describe_ = "onnxruntime " + std::string(Ort::GetVersionString()) + " CPU x" +
+            describe_ = "onnxruntime " + std::string(Ort::GetVersionString()) + " " + provider + " x" +
                         std::to_string(spec.intraThreads) + " input " + inputName_ + " " +
                         std::to_string(size_.width) + "x" + std::to_string(size_.height);
             return true;

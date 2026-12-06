@@ -53,7 +53,7 @@ int main() {
     CHECK(cfg.imu.address == 0x28);
     CHECK(cfg.drive.hat.address == 0x14);
     CHECK(cfg.gps.candidates.size() == 3);
-    CHECK_EQ_STR(cfg.activeModel, "tail004");
+    CHECK_EQ_STR(cfg.activeModel, "r46_fp32_reference");
     CHECK(cfg.ai.model.letterbox);
     CHECK(cfg.ai.model.padValue == 114);
     CHECK(std::filesystem::path(cfg.ai.model.path).is_absolute());

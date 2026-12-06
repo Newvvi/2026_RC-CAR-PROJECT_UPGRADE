@@ -63,6 +63,7 @@ ai::ModelSpec parseModel(const std::string& name, const Json& m, const std::stri
     s.intraThreads = rt["intra_threads"].integer(s.intraThreads);
     s.interThreads = rt["inter_threads"].integer(s.interThreads);
     s.allowSpinning = rt["spin"].boolean(s.allowSpinning);
+    s.provider = rt["provider"].str(s.provider);
     return s;
 }
 
