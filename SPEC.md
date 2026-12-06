@@ -1,0 +1,90 @@
+# SPEC — RC Car v2 (rc_car_v2/)
+
+Status: Phase 1 (core) done 2026-12-06 · Phase 2 (Qt UI) next · Target: Raspberry Pi 4B (aarch64, Debian 13, g++ 14, OpenCV 4.10, CMake 3.31)
+Base architecture: `legacy_pi_qt_gps/opt_v2_2026-11-09` · Calibration data from `legacy_pi_qt_gps/current_2026-11-25`
+
+## 1. Goals
+| # | Goal | Acceptance |
+|---|---|---|
+| G1 | Hardware independence (Plug & Play) | Any of GPS / IMU / motor board / camera absent at start or lost at runtime → process keeps running, device shows `ABSENT`/`FAULT`, reconnects automatically when it comes back. No `throw` escapes a device layer. |
+| G2 | Hardware GPS with hot-plug | No GPS → `NO_GPS`, everything else works. Plugging a USB/UART GPS (`/dev/ttyACM*`, `/dev/ttyUSB*`, `/dev/serial0`) is detected without rebuild/restart; baud auto-detected. Phone TCP GPS is removed. |
+| G3 | Native Qt6 Widgets UI (Phase 2) | One `QMainWindow`: camera + AI overlay, minimap/GPS panel, status lamps (GPS/IMU/MOTOR/CAMERA/AI), speed/steer gauges + buttons. Usable over VNC. |
+| G4 | Swappable AI pipeline | Model path, input size, letterbox, color order, thresholds, threads in `config.json`. Model swap = edit config (no rebuild). Bench tool for A/B. |
+| G5 | Safety | Ctrl+C/SIGTERM/SIGHUP → motors stop. Drive lease 600 ms + 700 ms control-loop watchdog. Motor board reconnect always starts at speed 0. Driving blocked while motor board is not `OK`. |
+
+Non-goals (this upgrade): autonomous driving, RTK, UBX/vendor GPS configuration, multi-camera.
+
+## 2. Device model
+```
+enum class DeviceStatus { Disabled, Absent, Ok, Fault };
+struct DeviceHealth { status, detail, endpoint, since, reconnects };
+```
+- `Disabled`: turned off in config. `Absent`: probe found nothing (no node / I2C NACK / no NMEA). `Ok`: working. `Fault`: was present but errors (bad CHIP_ID, read errors, stalled stream).
+- Every device runs in its own **service thread** with a probe → run → drop → backoff (1 s → 10 s) loop. Public API is thread-safe and never throws.
+- GPS label for UI: `NO_GPS` (Absent) · `NO_FIX` (Ok, no fix) · `FIX` (Ok, RMC=A) · `FAULT` · `DISABLED`.
+
+| Service | Probe | Runtime loss detection | Notes |
+|---|---|---|---|
+| `GpsService` | Glob candidates; open read-only `O_NONBLOCK`; for each baud in `[9600, 38400, 115200]` wait ≤1.2 s for a checksum-valid NMEA sentence | read error / node gone / no valid sentence for 3 s | Never writes to the port. Failed candidates cooled down 10 s. Jump filter (25 m/s) kept from opt_v2. |
+| `ImuService` | open `/dev/i2c-1`, read CHIP_ID @0x28 == 0xA0, set NDOF | 5 consecutive read errors | 50 Hz polling. ENOENT/ENXIO/EREMOTEIO/EIO on probe → Absent, wrong ID → Fault. |
+| `DriveService` (`ManagedRobotHat`) | I2C write timers @0x14 + request GPIO 23/24 | write error, 1 Hz keep-alive write of current steering | Wrapped by `VehicleController` (lease + watchdog). Absent → vehicle blocked. |
+| `CameraService` | GStreamer `libcamerasrc` → V4L2 fallback; also `synthetic`, `file:`, `none` | read failures / no frame for 1.5 s | Publishes to `FrameHub` (latest-only). Stalled thread is reported as Fault; shutdown never blocks > 2 s. |
+| `AiService` | model file exists + ORT session loads | 10 consecutive inference errors | Retries load every 5 s (copying the model later works). Built without ORT → `Absent` ("runtime not built"). |
+
+`AppCore` owns all services, exposes `snapshot()` (one struct for any UI) and commands (`drive`, `stop`, `steer`, `speed`). Vehicle is blocked when drive ≠ Ok or camera stalled (configurable).
+
+## 3. Configuration (`rc_car_v2/config/config.json`)
+Paths are relative to the config file. Sections: `devices.{i2c_bus,gpio_chip}`, `gps`, `imu`, `drive`, `camera`, `ai` (active model + `models` registry), `calibration` (448×336 ground points, map bounds), `ui`.
+CLI overrides: `--config PATH`, `--model NAME`, `--camera SPEC`, `--gps-off`, `--imu-off`, `--drive-off`.
+
+## 4. AI pipeline
+`Preprocess (letterbox, color, scale) → IInferenceEngine (OrtEngine | NullEngine) → Decoder (by output_format) → NMS → unletterbox → GroundProjector (homography, meters)`
+- Default model: **TAIL004** (`person_detector_tail004_int8.onnx`, input `images` [1,3,336,448] RGB 0–1, pad 114; outputs `boxes` [1,N,4] xyxy, `scores` [1,N]).
+- Registry keeps `s1_hn2_320` (currently deployed) for A/B.
+- Optional `sha256` check per model (Phase 3).
+- `rc_bench`: per-model mean/p50/p95 latency on synthetic or image input.
+
+## 5. Build
+- CMake ≥ 3.20, C++20, `-Wall -Wextra`. Targets: `rc_core` (static), `rc_headless`, `rc_qt` (Phase 2, when Qt6 found), `rc_bench` (when ORT found), tests (`ctest`).
+- Options: `RC_WITH_ORT` (auto; `-DONNXRUNTIME_ROOT=...`), `RC_BUILD_QT` (auto), `RC_BUILD_TESTS` (ON).
+- Pi packages (Phase 2): `sudo apt install qt6-base-dev qt6-base-dev-tools libgl-dev` (cmake/ninja already present).
+
+## 6. Phases
+| Phase | Scope | Done when |
+|---|---|---|
+| 1 Core | rc_car_v2 skeleton, CMake, device services, GPS hot-plug, config.json, AI pipeline structure, `rc_headless`, tests | Builds on Pi; `ctest` green; `rc_headless` runs with no GPS (and with every device missing) without exiting. |
+| 2 Qt UI | `rc_qt` QMainWindow per G3, VNC tuning (fixed 1280×720 layout, no GL, ≤15 Hz repaint) | Manual VNC check. |
+| 3 AI | TAIL004 integration check (SHA, shape), bench S1 vs TAIL004 on Pi, interpolation parity | Bench table committed. |
+| 4 Deploy | systemd unit, install script, docs | Boot-to-UI on Pi. |
+
+## 7. Testing
+- `test_nmea`, `test_json`, `test_letterbox`: pure logic.
+- `test_gps_hotplug`: pseudo-terminal (`openpty`) exposed via a symlink in a temp dir matching the candidate pattern → detect → fix → unplug → `NO_GPS`.
+- `test_no_hardware`: `AppCore` with nonexistent I2C/GPIO paths, empty GPS patterns, synthetic camera, no model → runs 3 s, all statuses as expected, commands don't throw, shutdown < 3 s.
+
+## 8. Known risks
+- `/dev/serial0` may carry a serial console → disable it (`raspi-config` → Interface → Serial: login shell **No**, hardware **Yes**).
+- GStreamer `read()` can hang without timeout → isolated in camera thread; reported as Fault.
+- GPIO line offsets differ on Pi 5 (`gpio_chip`, `lines` in config).
+- PIL bilinear (training) vs OpenCV `INTER_LINEAR` (runtime) parity: Phase 3.
+
+## 9. Phase 1 results (Pi 4B, 2026-12-06)
+- Build: CMake + Ninja, g++ 14, `-Wall -Wextra -Wpedantic` with 0 warnings; ORT 1.29.0 found.
+- `ctest`: 6/6 pass (json, nmea, letterbox, vehicle, gps_hotplug, no_hardware).
+- `rc_headless` with real config, no GPS module attached: `GPS=NO_GPS` (checked `/dev/serial0`: no NMEA), IMU OK, camera OK 30 fps (ov5647 via libcamerasrc), AI OK (TAIL004); clean exit.
+- `rc_bench` (2 intra-op threads, 30 iterations, 59 C, not throttled):
+
+| model | input | infer ms | p50 total ms |
+|---|---|---|---|
+| tail004 (INT8 QDQ) | 448x336 | 168.2 | 169.8 |
+| r46_fp32_reference | 448x336 | 161.4 | 163.3 |
+| s1_hn2_320 (deployed 11-25) | 320x240 | 89.1 | 91.5 |
+
+  INT8 QDQ is not faster than FP32 on the Pi 4 CPU EP. This is a Phase 3 item (QOperator export / XNNPACK EP / 4 threads / 320x240 input).
+- Not yet exercised on hardware: Robot HAT in `hardware` mode (the test used `--drive simulated` so nothing moved).
+
+## 10. Pre-commit review (code-reviewer, 2026-12-06)
+Fixed: exception guards on every service thread (camera/AI/GPS/IMU/motor/policy); a stop write is retried 3x before the board is dropped; RobotHat zeroes motors right after the timer setup; SIGPIPE ignored; a camera that opens but never delivers is detected as stalled; no AI spin after the frame hub closes; NaN/shape checks in the decoder; `nms(maxDet<=0)`; JSON rejects nan/inf/hex and out-of-range ints, and validates surrogate pairs; `sanitizeConfig()` (inverted ranges, zero intervals, camera size, poll rate); `/dev/serial0` termios restored after a failed probe; the reported model is the one actually running.
+Deferred:
+- Phase 4: systemd `ExecStopPost` that writes zero duty to the motor channels (covers SIGKILL/abort).
+- Phase 2: probe USB candidates before the slow `/dev/serial0` pass; split long polls so `stop()` returns in under 200 ms.

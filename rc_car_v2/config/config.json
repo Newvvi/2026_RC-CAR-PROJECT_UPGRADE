@@ -1,0 +1,103 @@
+{
+  // rc_car_v2 runtime configuration. Relative paths are resolved against this file's directory.
+  // // comments are allowed (stripped by the loader).
+
+  "devices": {
+    "i2c_bus": "/dev/i2c-1",
+    "gpio_chip": "/dev/gpiochip0"
+  },
+
+  "gps": {
+    "enabled": true,
+    "candidates": ["/dev/ttyACM*", "/dev/ttyUSB*", "/dev/serial0"],
+    "bauds": [9600, 38400, 115200],
+    "probe_window_ms": 1200,
+    "scan_interval_ms": 2000,
+    "candidate_cooldown_ms": 10000,
+    "stale_timeout_ms": 3000,
+    "strict_checksum": true,
+    "max_jump_mps": 25.0
+  },
+
+  "imu": {
+    "enabled": true,
+    "address": "0x28",
+    "poll_hz": 50,
+    "mag_declination_deg": -8.0,
+    "yaw_offset_deg": 0.0
+  },
+
+  "drive": {
+    "mode": "hardware",
+    "address": "0x14",
+    "direction_lines": [23, 24],
+    "motor_channels": { "left": 13, "right": 12 },
+    "steer_channel": 2,
+    "steer": { "center": -75.0, "min": -90.0, "max": -50.0, "step": 1.0, "hw_limit_min": -100.0, "hw_limit_max": -50.0 },
+    "speed": { "default": 30.0, "min": 10.0, "max": 100.0, "step": 5.0 },
+    "lease_ms": 600,
+    "heartbeat_timeout_ms": 700,
+    "accel_pct_per_sec": 0.0,
+    "keepalive_ms": 1000,
+    "inhibit_on_camera_stall": true
+  },
+
+  "camera": {
+    "source": "libcamera",
+    "width": 448,
+    "height": 336,
+    "fps": 30,
+    "v4l2_index": 0,
+    "v4l2_fallback": true,
+    "stall_ms": 1500
+  },
+
+  "ai": {
+    "enabled": true,
+    "active_model": "tail004",
+    "retry_ms": 5000,
+    "models": {
+      "tail004": {
+        "path": "../../rc-car-person-detection/05_final-release/2026-08-20_tail004/models/person_detector_tail004_int8.onnx",
+        "sha256": "230755c15376065bdfbcea44cbc9259d9691ec48319bc96bdbfb15c38b3e01be",
+        "input": { "width": 448, "height": 336, "from_model": true },
+        "preprocess": { "letterbox": true, "pad": 114, "color": "rgb", "scale": 0.00392156862745098, "interpolation": "linear" },
+        "postprocess": { "format": "boxes_scores_xyxy", "boxes": "boxes", "scores": "scores", "conf": 0.25, "nms": 0.5, "max_det": 100 },
+        "runtime": { "intra_threads": 2, "inter_threads": 1, "spin": false }
+      },
+      "r46_fp32_reference": {
+        "path": "../../rc-car-person-detection/05_final-release/2026-08-20_tail004/models/person_detector_r46_fp32_reference.onnx",
+        "input": { "width": 448, "height": 336, "from_model": true },
+        "preprocess": { "letterbox": true, "pad": 114, "color": "rgb", "interpolation": "linear" },
+        "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.25, "nms": 0.5, "max_det": 100 },
+        "runtime": { "intra_threads": 2, "inter_threads": 1, "spin": false }
+      },
+      "s1_hn2_320": {
+        "// note": "model deployed on 2026-11-25 (copy from the Pi into rc_car_v2/models/)",
+        "path": "../models/S1_HN2_U8_E7_320_Q3Q4_INT8.onnx",
+        "input": { "width": 448, "height": 336, "from_model": true },
+        "preprocess": { "letterbox": false, "color": "rgb", "interpolation": "linear" },
+        "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.25, "nms": 0.5, "max_det": 100 },
+        "runtime": { "intra_threads": 2, "inter_threads": 1, "spin": false }
+      }
+    }
+  },
+
+  "calibration": {
+    "// source": "legacy_pi_qt_gps/current_2026-11-25/rc_car_cpp/main.cpp:98-126 (448x336 scaled)",
+    "base_width": 448,
+    "base_height": 336,
+    "ground_pixels": [[133, 259], [315, 259], [189, 147], [259, 147]],
+    "ground_meters": [[1.0, -0.5], [1.0, 0.5], [3.0, -0.5], [3.0, 0.5]],
+    "map_image": "map.jpg",
+    "map_nw": [37.587197, 127.097464],
+    "map_se": [37.586367, 127.098331]
+  },
+
+  "ui": {
+    "width": 1280,
+    "height": 720,
+    "repaint_hz": 15,
+    "fullscreen": false
+  }
+}

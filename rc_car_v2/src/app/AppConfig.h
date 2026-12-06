@@ -1,0 +1,54 @@
+#pragma once
+// config.json -> typed configuration for every service. Missing keys keep their defaults.
+#include "ai/AiService.h"
+#include "devices/CameraService.h"
+#include "devices/DriveService.h"
+#include "devices/ImuService.h"
+#include "gps/GpsService.h"
+
+#include <map>
+#include <string>
+#include <vector>
+
+namespace rc {
+
+struct CalibrationConfig {
+    cv::Size base{448, 336};
+    std::vector<cv::Point2f> groundPixels{{133, 259}, {315, 259}, {189, 147}, {259, 147}};
+    std::vector<cv::Point2f> groundMeters{{1.f, -0.5f}, {1.f, 0.5f}, {3.f, -0.5f}, {3.f, 0.5f}};
+    std::string mapImage;   // absolute
+    double nwLat = 37.587197, nwLon = 127.097464, seLat = 37.586367, seLon = 127.098331;
+};
+
+struct UiConfig {
+    int width = 1280, height = 720, repaintHz = 15;
+    bool fullscreen = false;
+};
+
+struct AppConfig {
+    std::string configPath, baseDir;
+    gps::GpsConfig gps;
+    ImuConfig imu;
+    DriveConfig drive;
+    bool inhibitOnCameraStall = true;
+    CameraConfig camera;
+    ai::AiConfig ai;                          // ai.model = active model
+    std::map<std::string, ai::ModelSpec> models;
+    std::string activeModel;
+    CalibrationConfig calibration;
+    UiConfig ui;
+};
+
+// Returns false (with error) only for unreadable/invalid JSON. Unknown keys are ignored.
+bool loadAppConfig(const std::string& path, AppConfig& out, std::string& error);
+
+// Clamps/repairs unsafe values (inverted ranges, zero intervals, bad camera size). Returns warnings.
+std::vector<std::string> sanitizeConfig(AppConfig& cfg);
+
+// Selects models[name] as the active AI model.
+bool selectModel(AppConfig& cfg, const std::string& name, std::string& error);
+
+// Default search order: $RC_CONFIG, ./config/config.json, <exe>/../config/config.json
+std::string findDefaultConfig(const char* argv0);
+
+}  // namespace rc
