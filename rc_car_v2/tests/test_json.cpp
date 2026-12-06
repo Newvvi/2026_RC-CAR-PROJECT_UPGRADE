@@ -53,14 +53,15 @@ int main() {
     CHECK(cfg.imu.address == 0x28);
     CHECK(cfg.drive.hat.address == 0x14);
     CHECK(cfg.gps.candidates.size() == 3);
-    CHECK_EQ_STR(cfg.activeModel, "r46_fp32_reference");
+    CHECK_EQ_STR(cfg.activeModel, "s1_hn2_320");
     CHECK(cfg.ai.model.letterbox);
     CHECK(cfg.ai.model.padValue == 114);
     CHECK(std::filesystem::path(cfg.ai.model.path).is_absolute());
     CHECK(cfg.calibration.groundPixels.size() == 4);
     CHECK_NEAR(cfg.calibration.groundPixels[0].x, 133.0, 1e-6);
-    CHECK(rc::selectModel(cfg, "s1_hn2_320", err));
-    CHECK(!cfg.ai.model.letterbox);
+    CHECK(cfg.ai.model.inputWidth == 320);
+    CHECK(rc::selectModel(cfg, "r33_576", err));
+    CHECK(cfg.ai.model.inputWidth == 576);
     CHECK(!rc::selectModel(cfg, "nope", err));
     return test::finish("test_json");
 }

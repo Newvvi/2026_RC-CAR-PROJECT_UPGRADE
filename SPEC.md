@@ -1,6 +1,6 @@
 # SPEC — RC Car v2 (rc_car_v2/)
 
-Status: Phase 1 (core) + Phase 2 (Qt UI) done 2026-12-06 · Phase 3 (AI) next · Target: Raspberry Pi 4B (aarch64, Debian 13, g++ 14, OpenCV 4.10, CMake 3.31)
+Status: Phase 1 (core) + Phase 2 (Qt UI) + Phase 3 (AI model selection) done 2026-12-06 · Phase 4 (deploy) next · Target: Raspberry Pi 4B (aarch64, Debian 13, g++ 14, OpenCV 4.10, CMake 3.31)
 Base architecture: `legacy_pi_qt_gps/opt_v2_2026-11-09` · Calibration data from `legacy_pi_qt_gps/current_2026-11-25`
 
 ## 1. Goals
@@ -130,3 +130,13 @@ Method: `rc_bench` (new: `--onnx`, `--provider`, `--threads`, `--images`, `--ref
 - p50 ms @3 threads, CPU EP: r46 FP32 448x336 150 / tail004 158 / tail006 160 / q3q4 156; results20 FP32 320x240 74 (INT8 106); S1_HN2 FP32 77 (INT8 81); results27 640x480 FP32 319 (INT8 313).
 - Live-scene agreement (20 camera frames, 1 person indoors, ref = r46 FP32, conf 0.25; matching IoU>=0.5): tail004 / tail006 = FP32 (TP2 FP0 FN0), q3q4 TP2 FP1; 320x240 models miss the person (FN2) and results20 INT8 gives 20 FP; results27 640 FP14. Indoor close-up is out of the training domain (outdoor playground) so only 2/20 frames fire; ground-truth mAP is not re-measurable (no datasets in repo). Note 320 models were run with the letterbox template (s1 is deployed with stretch).
 - **Applied**: `ai.active_model = r46_fp32_reference`, `runtime {provider: cpu, intra_threads: 3}` on all models. ~6.7 FPS (150 ms). Fast fallback for >12 FPS: S1_HN2 FP32 320x240 (74 ms), accuracy lower. Model cards: R46 mAP50:95 0.262 / AP50 0.561 / recall 0.413.
+
+## 16. Phase 3b: model zoo and car model selection (2026-12-06)
+Full write-up: `rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/` (README = ranking and usage, RETRAINING_GUIDE = redesign facts, manifest.json, results/, tools/).
+- Candidates: 8 existing ONNX from the archive (`deeplearning/03_deployment/2026-08-20_candidate-model-collection`) + 13 new exports from checkpoints (`tools/export_ckpt.py`, venv `~/.venvs/rc-onnx-export`): best checkpoint per training resolution (R33 576, R36 704, S4 480, FPN40 320) and cross-resolution exports. Every candidate has the same FPN48 architecture (323,546 params), so Pi latency depends only on input pixels (~0.95 us/px, SiLU, 3 threads).
+- Accuracy: v1_grouped valid, 765 images, all metrics in a 448x336 letterbox reference frame (`tools/eval_onnx.py`); R46 0.2598 vs model card 0.2618.
+- Results (Pi p50 @3T / valid mAP50:95 / recall@0.25): S1_HN2 320 75 ms / 0.267 / 0.563; S1 320 74 / 0.267 / 0.527; R46 448 145 / 0.260 / 0.412; R33 576 247 / 0.308 / 0.396; R36 704 377 / 0.300 / 0.435. Re-exporting a checkpoint at another resolution loses 0.02-0.14 mAP (train at the size you run). INT8 is 3-7 % slower than FP32 for every pair.
+- **Applied**: `ai.active_model = s1_hn2_320` (zoo FP32 file, sha256 in config), conf 0.30 (P 0.78 / R 0.49; 0.25 gives P 0.65 / R 0.56 at the same F1). Registry: `s1_320` (0.25), `r33_576` (0.20, set camera 640x480 when used), `r46_fp32_reference` and `tail004` conf 0.25 -> 0.20 (best-F1 threshold 0.186). The old `s1_hn2_320` INT8 entry (file only on the Pi) is replaced by the FP32 zoo file.
+- Live check on the car (real camera, IMU, simulated drive): `AI[OK s1_hn2_320 82ms 12.3fps]`; `rc_bench` from config: s1_hn2_320 75.7 ms, r46 147 ms, r33 251 ms. ctest 7/7 (`test_json` now checks the default and a model switch by input width).
+- Profile (Pi ORT): SiLU runs as a separate `QuickGelu` kernel = 40 % of inference time. Same network with ReLU (latency probe, untrained weights): 320x240 75 -> 46 ms, 448x336 145 -> 89 ms (-39 %); HardSwish no gain. After ReLU the head towers (28 %) and stride-4 blocks (24 %) dominate. Next model work = retrain with ReLU (RETRAINING_GUIDE section 0).
+- Camera note: `camera.width/height` stay 448x336; 320x240 models letterbox without padding (both 4:3).

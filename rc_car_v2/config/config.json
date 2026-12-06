@@ -62,7 +62,7 @@
 
   "ai": {
     "enabled": true,
-    "active_model": "r46_fp32_reference",
+    "active_model": "s1_hn2_320",
     "retry_ms": 5000,
     "models": {
       "tail004": {
@@ -70,22 +70,41 @@
         "sha256": "230755c15376065bdfbcea44cbc9259d9691ec48319bc96bdbfb15c38b3e01be",
         "input": { "width": 448, "height": 336, "from_model": true },
         "preprocess": { "letterbox": true, "pad": 114, "color": "rgb", "scale": 0.00392156862745098, "interpolation": "linear" },
-        "postprocess": { "format": "boxes_scores_xyxy", "boxes": "boxes", "scores": "scores", "conf": 0.25, "nms": 0.5, "max_det": 100 },
+        "postprocess": { "format": "boxes_scores_xyxy", "boxes": "boxes", "scores": "scores", "conf": 0.20, "nms": 0.5, "max_det": 100 },
         "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
       },
       "r46_fp32_reference": {
         "path": "../../rc-car-person-detection/05_final-release/2026-08-20_tail004/models/person_detector_r46_fp32_reference.onnx",
         "input": { "width": 448, "height": 336, "from_model": true },
         "preprocess": { "letterbox": true, "pad": 114, "color": "rgb", "interpolation": "linear" },
-        "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.25, "nms": 0.5, "max_det": 100 },
+        "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.20, "nms": 0.5, "max_det": 100 },
         "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
       },
       "s1_hn2_320": {
-        "// note": "model deployed on 2026-11-25 (copy from the Pi into rc_car_v2/models/)",
-        "path": "../models/S1_HN2_U8_E7_320_Q3Q4_INT8.onnx",
-        "input": { "width": 448, "height": 336, "from_model": true },
-        "preprocess": { "letterbox": false, "color": "rgb", "interpolation": "linear" },
+        "// note": "DEFAULT (Phase 3 model zoo 2026-12-06): Pi4 75 ms / 13.4 FPS, valid mAP50:95 0.267, recall 0.56, small recall 0.32. See 07_post-project/2026-12-06_pi4-model-zoo",
+        "path": "../../rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/models/s1_hn2_320x240_fp32.onnx",
+        "sha256": "25e11b869c17dbeedc45feaffe15d7c87315acdc90ced30b765840b05acd4149",
+        "input": { "width": 320, "height": 240, "from_model": true },
+        "preprocess": { "letterbox": true, "pad": 114, "color": "rgb", "interpolation": "linear" },
+        "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.30, "nms": 0.5, "max_det": 100 },
+        "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
+      },
+      "s1_320": {
+        "// note": "S1 before hard-negative fine-tune: same speed, higher precision (0.71) / lower recall (0.53)",
+        "path": "../../rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/models/s1_320x240_fp32.onnx",
+        "sha256": "572f80fec953c378b439f1a51d33b3defcb73f718481c13380e0ebed030adf25",
+        "input": { "width": 320, "height": 240, "from_model": true },
+        "preprocess": { "letterbox": true, "pad": 114, "color": "rgb", "interpolation": "linear" },
         "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.25, "nms": 0.5, "max_det": 100 },
+        "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
+      },
+      "r33_576": {
+        "// note": "accuracy-first: Pi4 248 ms / 4 FPS, mAP50:95 0.308, precision 0.89. Set camera 640x480 (or larger) when using it; 448x336 frames are upscaled",
+        "path": "../../rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/models/r33_576x432_fp32.onnx",
+        "sha256": "2b7ad45506fda7820f31d4c00f854ef96e74108d005b3323e122d1ac2125cafa",
+        "input": { "width": 576, "height": 432, "from_model": true },
+        "preprocess": { "letterbox": true, "pad": 114, "color": "rgb", "interpolation": "linear" },
+        "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.20, "nms": 0.5, "max_det": 100 },
         "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
       }
     }

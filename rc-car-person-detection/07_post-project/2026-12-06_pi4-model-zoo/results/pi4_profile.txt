@@ -1,0 +1,32 @@
+# Pi 4B, onnxruntime 1.27 (python, CPU EP), intra 3 threads, 30 runs, enable_profiling; share of kernel time by node-name prefix
+== S1_HN2_U8_E7_320_FP32.onnx 320x240 (SiLU) per-run 75.1 ms
+    20.6%  backbone/stage1
+    16.1%  head/regression_tower
+    15.8%  head/classification_tower
+    13.1%  backbone/stage2
+     7.6%  backbone/stage3
+     6.4%  fpn/refine2
+     4.7%  backbone/stem
+     3.4%  backbone/stage4
+     1.7%  fpn/lateral2
+   ops: Conv 47%, QuickGelu 40%, FusedConv 8%, Softplus 1%, Resize 1%
+== R46_448_FP32.onnx 448x336 (SiLU) per-run 141.8 ms
+    20.4%  backbone/stage1
+    16.0%  head/regression_tower
+    15.8%  head/classification_tower
+    14.2%  backbone/stage2
+     8.1%  backbone/stage3
+     6.3%  fpn/refine2
+     4.4%  backbone/stem
+     3.5%  backbone/stage4
+   ops: Conv 48%, QuickGelu 39%, FusedConv 9%, Softplus 1%, Resize 1%
+== probe_relu_320x240.onnx 320x240 (ReLU, untrained latency probe) per-run 46.8 ms
+    18.8%  backbone/stage1
+    14.4%  head/regression_tower
+    14.0%  head/classification_tower
+    12.8%  backbone/stage2
+     7.9%  backbone/stage3
+     5.6%  fpn/refine2
+     4.6%  backbone/stem
+     3.8%  backbone/stage4
+   ops: FusedConv 88%, Conv 4%, Softplus 2%, Resize 1%

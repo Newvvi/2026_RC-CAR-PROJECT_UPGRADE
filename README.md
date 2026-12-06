@@ -9,6 +9,7 @@ Raspberry Pi 4 + PiCar-X 기반 RC카에서 실시간으로 사람을 탐지하�
 - 프로젝트 폴더: [`rc-car-person-detection/`](./rc-car-person-detection/)
 - 원본 협업 저장소: `GGulBe/rc-car-project` · 브랜치 `ai-model` · 기준 커밋 `76c814c5ee31d6903c48ba61b9ebbc59e7d55047`
 - 최종 선택 모델: TAIL004 (R46 448×336 기반 선택적 INT8, 0.70 MiB)
+- 2026-12-06 갱신: Pi 4 실측 재비교 후 RC카 탑재 모델을 S1_HN2 320×240 FP32로 변경. 재사용 가능한 Pi 4 모델 Zoo와 재학습 가이드: [`07_post-project/2026-12-06_pi4-model-zoo`](./rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/)
 - 개발 흐름: 데이터 감사 → 모델 설계 → 반복 학습·비교 → ONNX/INT8 경량화 → Raspberry Pi 실차 벤치마크 → 최종 모델 선정
 
 | 핵심 숫자 | 값 |

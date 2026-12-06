@@ -1,0 +1,9 @@
+model,input,p50_ms,fps
+probe_hardswish_320x240.onnx,320x240,75.78,13.20
+probe_hardswish_448x336.onnx,448x336,149.65,6.68
+probe_relu6_320x240.onnx,320x240,45.87,21.80
+probe_relu6_448x336.onnx,448x336,89.75,11.14
+probe_relu_320x240.onnx,320x240,45.78,21.84
+probe_relu_448x336.onnx,448x336,88.94,11.24
+probe_silu_320x240.onnx,320x240,75.01,13.33
+probe_silu_448x336.onnx,448x336,145.38,6.88

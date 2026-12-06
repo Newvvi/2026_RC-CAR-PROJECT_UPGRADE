@@ -10,6 +10,8 @@ Raspberry Pi 기반 RC카가 낮 시간 운동장에서 여러 사람을 실시�
 >
 > **최종 카메라 입력:** 320×240, BGR, 고정 화각 (팀 통합 코드의 실제 상태는 [`INTEGRATION_CONTRACT.md`의 2026-11-25 확인 노트](05_final-release/2026-08-20_tail004/INTEGRATION_CONTRACT.md) 참고)
 >
+> **2026-12-06 갱신:** Pi 4 실측 재비교 결과 RC카 탑재 모델을 `S1_HN2 320×240 FP32`(75 ms, mAP 0.267, Recall 0.56)로 바꿨습니다. 근거와 전체 비교는 [`07_post-project/2026-12-06_pi4-model-zoo`](07_post-project/2026-12-06_pi4-model-zoo/)에 있습니다. 아래 TAIL004 기록은 2026-08-20 기준입니다.
+>
 > **마지막 정리:** 2026-11-25 (회고·R46 오류 분석·개인 개발 계획 추가). 개발과 모델 선택 결과는 2026-08-20 기준
 
 ## 빠른 길찾기
@@ -26,6 +28,8 @@ Raspberry Pi 기반 RC카가 낮 시간 운동장에서 여러 사람을 실시�
 | 의사결정 기록 D1~D16 (2026-11-25) | [`06_retrospective/2026-11-25_decision-record`](06_retrospective/2026-11-25_decision-record/) |
 | R46 오류 분석 (2026-11-25) | [`06_retrospective/2026-11-25_r46-error-analysis`](06_retrospective/2026-11-25_r46-error-analysis/) |
 | 개인 개발 로드맵 (2026-11-25) | [`07_post-project`](07_post-project/) |
+| **Pi 4 모델 Zoo·RC카 현재 모델 (2026-12-06)** | [`07_post-project/2026-12-06_pi4-model-zoo`](07_post-project/2026-12-06_pi4-model-zoo/) |
+| 재학습·재설계 가이드 (2026-12-06) | [`RETRAINING_GUIDE.md`](07_post-project/2026-12-06_pi4-model-zoo/RETRAINING_GUIDE.md) |
 
 ## 1. 최종 모델 요약
 
