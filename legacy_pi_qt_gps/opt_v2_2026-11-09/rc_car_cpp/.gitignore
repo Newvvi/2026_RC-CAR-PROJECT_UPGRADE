@@ -1,0 +1,10 @@
+build/
+rc_app
+gps_check
+bench
+bench_O0
+bench_O2
+test_logic
+captures/
+bench_results.csv
+bench_log.txt
