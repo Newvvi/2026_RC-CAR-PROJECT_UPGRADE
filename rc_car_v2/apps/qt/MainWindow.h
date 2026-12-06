@@ -27,6 +27,8 @@ private:
     void refresh();       // repaintHz: snapshot -> widgets
     void releaseAll();    // drop held direction + stop (focus loss, Space, close)
     void setHeld(int direction, bool on);
+    void toggleDrive(int direction);   // latch mode: same/opposite key stops, otherwise start running
+    bool latch_ = true;
     QPushButton* makeButton(const QString& text, const QString& tip = {});
     static QColor colourOf(rc::DeviceStatus s);
 

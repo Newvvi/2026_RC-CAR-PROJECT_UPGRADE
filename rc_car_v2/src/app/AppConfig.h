@@ -23,6 +23,7 @@ struct CalibrationConfig {
 struct UiConfig {
     int width = 1280, height = 720, repaintHz = 15;
     bool fullscreen = false;
+    bool latchDrive = true;   // W/S toggles a continuous run until Space/STOP (false: hold to drive)
 };
 
 struct AppConfig {

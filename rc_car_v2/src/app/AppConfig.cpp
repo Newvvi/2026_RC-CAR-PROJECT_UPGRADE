@@ -175,6 +175,7 @@ bool loadAppConfig(const std::string& path, AppConfig& c, std::string& error) {
     c.ui.height = ui["height"].integer(c.ui.height);
     c.ui.repaintHz = ui["repaint_hz"].integer(c.ui.repaintHz);
     c.ui.fullscreen = ui["fullscreen"].boolean(c.ui.fullscreen);
+    c.ui.latchDrive = ui["drive_mode"].str() != "hold";
     return true;
 }
 

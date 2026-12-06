@@ -37,6 +37,7 @@ QPushButton* MainWindow::makeButton(const QString& text, const QString& tip) {
 MainWindow::MainWindow(rc::AppCore& core) : core_(core) {
     const auto& cfg = core.config();
     setWindowTitle("RC Car v2");
+    latch_ = cfg.ui.latchDrive;
     if (cfg.ui.fullscreen) {
         showFullScreen();
     } else {
@@ -95,8 +96,8 @@ MainWindow::MainWindow(rc::AppCore& core) : core_(core) {
     right->addWidget(steerGauge_);
 
     auto* pad = new QGridLayout;
-    fwd_ = makeButton("▲ FWD (W)", "hold to drive forward");
-    rev_ = makeButton("▼ REV (S)", "hold to drive backward");
+    fwd_ = makeButton("▲ FWD (W)", "click: run forward until STOP (latch mode)");
+    rev_ = makeButton("▼ REV (S)", "click: run backward until STOP (latch mode)");
     auto* left_ = makeButton("◀ (A)");
     auto* right_ = makeButton("▶ (D)");
     auto* centre = makeButton("Centre (X)");
@@ -121,10 +122,15 @@ MainWindow::MainWindow(rc::AppCore& core) : core_(core) {
     grid->setColumnStretch(1, 1);
 
     auto& vehicle = core_.vehicle();
-    connect(fwd_, &QPushButton::pressed, this, [this] { setHeld(+1, true); heldButton_ = fwd_; });
-    connect(fwd_, &QPushButton::released, this, [this] { setHeld(+1, false); });
-    connect(rev_, &QPushButton::pressed, this, [this] { setHeld(-1, true); heldButton_ = rev_; });
-    connect(rev_, &QPushButton::released, this, [this] { setHeld(-1, false); });
+    if (latch_) {
+        connect(fwd_, &QPushButton::clicked, this, [this] { toggleDrive(+1); });
+        connect(rev_, &QPushButton::clicked, this, [this] { toggleDrive(-1); });
+    } else {
+        connect(fwd_, &QPushButton::pressed, this, [this] { setHeld(+1, true); heldButton_ = fwd_; });
+        connect(fwd_, &QPushButton::released, this, [this] { setHeld(+1, false); });
+        connect(rev_, &QPushButton::pressed, this, [this] { setHeld(-1, true); heldButton_ = rev_; });
+        connect(rev_, &QPushButton::released, this, [this] { setHeld(-1, false); });
+    }
     connect(left_, &QPushButton::clicked, this, [&vehicle] { vehicle.steerBy(-vehicle.config().steerStep); });
     connect(right_, &QPushButton::clicked, this, [&vehicle] { vehicle.steerBy(+vehicle.config().steerStep); });
     connect(centre, &QPushButton::clicked, this, [&vehicle] { vehicle.steerCenter(); });
@@ -175,6 +181,16 @@ void MainWindow::setHeld(int direction, bool on) {
     }
 }
 
+void MainWindow::toggleDrive(int direction) {
+    if (held_ != 0) {   // already running: same key = stop, opposite key = brake (press again to reverse)
+        releaseAll();
+        return;
+    }
+    held_ = direction;
+    heldButton_ = nullptr;
+    holdUntil_ = std::chrono::steady_clock::time_point::max();   // no dead-man: runs until Space/STOP/S/W
+}
+
 void MainWindow::releaseAll() {
     held_ = 0;
     heldButton_ = nullptr;
@@ -186,8 +202,12 @@ void MainWindow::keyPressEvent(QKeyEvent* e) {
     auto& v = core_.vehicle();
     const bool repeat = e->isAutoRepeat();
     switch (e->key()) {
-        case Qt::Key_W: case Qt::Key_Up: setHeld(+1, true); break;     // repeats refresh the dead-man deadline
-        case Qt::Key_S: case Qt::Key_Down: setHeld(-1, true); break;
+        case Qt::Key_W: case Qt::Key_Up:   // hold mode: repeats refresh the dead-man deadline
+            if (!latch_) setHeld(+1, true); else if (!repeat) toggleDrive(+1);
+            break;
+        case Qt::Key_S: case Qt::Key_Down:
+            if (!latch_) setHeld(-1, true); else if (!repeat) toggleDrive(-1);
+            break;
         case Qt::Key_A: case Qt::Key_Left: v.steerBy(-v.config().steerStep); break;
         case Qt::Key_D: case Qt::Key_Right: v.steerBy(+v.config().steerStep); break;
         case Qt::Key_X: if (!repeat) v.steerCenter(); break;
@@ -208,7 +228,7 @@ void MainWindow::keyPressEvent(QKeyEvent* e) {
 }
 
 void MainWindow::keyReleaseEvent(QKeyEvent* e) {
-    if (e->isAutoRepeat()) return;   // X11 sends release+press pairs while repeating
+    if (e->isAutoRepeat() || latch_) return;   // latch mode ignores releases; X11 sends release+press pairs while repeating
     switch (e->key()) {
         // Debounced: some VNC stacks send unflagged release+press pairs while a key repeats.
         case Qt::Key_W: case Qt::Key_Up: if (held_ == +1) { releaseDir_ = +1; releaseAt_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(60); } break;
@@ -279,6 +299,8 @@ void MainWindow::refresh() {
     speedGauge_->setValue(v.driveCommand, held_ != 0 ? held_ * v.speedSetting : v.speedSetting);
     steerGauge_->setValue(v.steering);
     const bool canDrive = !v.blocked;
+    fwd_->setStyleSheet(held_ == +1 ? "background:#2e8b57;color:white;font-weight:bold;" : "");
+    rev_->setStyleSheet(held_ == -1 ? "background:#2e8b57;color:white;font-weight:bold;" : "");
     fwd_->setEnabled(canDrive);
     rev_->setEnabled(canDrive);
     banner_->setText(v.blocked ? "DRIVE BLOCKED: " + QString::fromStdString(v.blockReason)
