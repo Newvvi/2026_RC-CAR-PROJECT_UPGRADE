@@ -52,16 +52,18 @@
 
 - **D5:** YOLO 같은 오픈소스는 우리 하드웨어(Pi 4 CPU, 무냉각, 저해상도 카메라)에 맞춘 모델이 아니다. 개발자 관점에서 프로젝트에 가장 적합한 모델을 처음부터 설계하기로 했고, YOLO에서는 데이터 라벨 형식만 가져왔다. 방식은 AI 도구로 만들고 나중에 무엇을 했는지 공부하는 바이브코딩.
 - **D6:** Pi와 RC카는 다른 파트가 가지고 있어 노트북 카메라로만 확인할 수 있었다. 최적화 문제가 생기면 가장 무거운 모델이 조정 대상이 된다고 보고 처음부터 가볍게 만들었으며, 벤치마크와 통합을 맡은 캘리브레이션 팀에 그때까지의 최고 모델을 계속 넘겼다.
-- **D7:** 8/12 임시 모델(단일 15×20 head, 약 287만 params)은 연동 확인용이었고, Tiny YOLO처럼 모델 자체를 가볍게 하기 위해 DSConv + Residual backbone, FPN48, anchor-free head로 재설계했다(약 32만 params).
+- **D7:** 8/12 임시 모델(단일 15×20 head, 약 287만 params, 선생님 수업 자료 구조)은 연동 확인용이었고, Tiny YOLO처럼 모델 자체를 가볍게 하기 위해 DSConv + Residual backbone, FPN48, anchor-free head로 재설계했다(약 32만 params).
 
 | 갈래 | 모델 | 구조 | 용도 |
 |---|---|---|---|
 | 선생님 계열 | v1 (finale) | 일반 Conv, 단일 grid, 약 98만 | 초기 학습, 구조 한계 확인 |
 | 선생님 계열 | v2 | DSConv, 5 anchors(k-means), 약 27.8만 | 8/7 경량화 연습, 팀 비교, 다른 팀 지원 |
-| 독자 계열 | 8/12 임시 모델 ("temporary v4") | DSConv + Residual, 단일 15×20 head, 약 287만 | 캘리브레이션 팀 연동, Pi 1차 벤치마크 |
+| 선생님 계열 | 8/12 임시 모델 ("temporary v4") | DSConv + Residual, 단일 15×20 head, 약 287만 (수업 자료 구조) | 캘리브레이션 팀 연동, Pi 1차 벤치마크 |
 | 독자 계열 | rc_detector | DSConv + Residual, P2~P5 FPN48, anchor-free | 8/12부터 본 학습 → R46 → TAIL004 |
 
-> 이름 주의: legacy 노트북의 `person_detector_training_v4.ipynb`(anchor 기반, 선생님 계열)와 8/12 "temporary v4"(독자 계열)는 다른 모델이다.
+> 이름 주의: legacy 노트북의 `person_detector_training_v4.ipynb`(anchor 기반, 선생님 계열)와 8/12 "temporary v4"(선생님 수업 자료 구조, 단일 grid)는 다른 모델이다.
+>
+> **정정 (2026-12-08):** 8/12 임시 모델은 처음에 "독자 계열"로 적었지만, 선생님 수업 자료(`모델 학습코드.ipynb`, `person_detector.pth`)와 구조가 같은 **선생님 계열**입니다(가중치는 따로 학습해 다름). 같은 조건 비교는 [`TEACHER_BASELINE.md`](../../07_post-project/2026-12-06_pi4-model-zoo/TEACHER_BASELINE.md). 직접 설계한 독자 계열은 rc_detector부터입니다.
 
 ## 3단계 · 데이터
 

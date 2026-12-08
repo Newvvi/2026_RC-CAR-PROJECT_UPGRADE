@@ -3,6 +3,7 @@
 Raspberry Pi 4B(CPU 전용)에서 바로 쓸 수 있는 사람 탐지 ONNX 모델과 선정 근거입니다.
 RC카(`rc_car_v2`)뿐 아니라 **Pi 4 + 카메라 + ONNX Runtime 구성인 다른 프로젝트에서도 그대로 재사용**할 수 있도록 정리했습니다.
 
+- **선생님 모델(수업 자료)과의 같은 조건 비교 (2026-12-08): [`TEACHER_BASELINE.md`](TEACHER_BASELINE.md)**
 - 재학습·재설계할 때 필요한 정보: [`RETRAINING_GUIDE.md`](RETRAINING_GUIDE.md)
 - 모델 메타데이터(기계용): [`manifest.json`](manifest.json)
 - 원자료: [`results/`](results/) (정확도 JSONL, Pi 지연 CSV, 임계값 스윕)
@@ -27,6 +28,18 @@ Precision·Recall은 conf 0.25 기준입니다. 임계값을 바꿨을 때의 �
 4. Pi 4에서 13 FPS가 나오므로 3코어만 쓰고도 카메라, UI, GPS, IMU를 위한 여유가 남습니다.
 
 **다음으로 큰 개선 여지:** 활성화를 SiLU에서 ReLU로 바꿔 다시 학습하면 같은 구조가 Pi 4에서 **39% 빨라집니다**(320: 75→46 ms, 448: 145→89 ms, 지연 실측). 자세한 내용은 [`RETRAINING_GUIDE.md`](RETRAINING_GUIDE.md) §0·§2.3에 있습니다.
+
+### 1-1. 선생님 모델(수업 자료) 대비 (2026-12-08 추가)
+
+두 모델 모두 학습에 쓰지 않은 clean 509장, 같은 입력 320×240, Pi 4 같은 세션. 자세한 조건과 전체 표는 [`TEACHER_BASELINE.md`](TEACHER_BASELINE.md).
+
+| 모델 | 파라미터 | 연산 | Pi 4 p50 (3T) | mAP50:95 | AP75 | best F1 | 오탐 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 선생님 모델 (받은 그대로) | 2.87 M | 1.49 GMAC | 139 ms | 0.070 | 0.014 | 0.420 | 3,153 |
+| 선생님 + 디코드 버그 수정 (내가 수정) | 2.87 M | 1.49 GMAC | 136 ms | 0.190 | 0.128 | **0.559** | 2,466 |
+| **내 S1_HN2 320** | **0.32 M** | **0.13 GMAC** | **75 ms** | **0.198** | **0.137** | 0.521 | **1,511** |
+
+받은 선생님 모델보다 mAP 2.8배, AP75 9.5배, 1.8배 빠르고 9분의 1 크기입니다. 선생님 노트북의 학습·추론 박스 공식 불일치(`sigmoid` vs `exp`)를 고친 버전과는 정확도가 비슷하고(mAP는 PIL 리사이즈 +0.008, RC카 앱과 같은 cv2 리사이즈에서 동률, F1·Recall은 열세) 효율은 11.6배입니다. 기존 valid는 83%가 선생님 train과 같은 사진이어서 clean셋으로 비교했습니다. RC카 UI에서는 `M` 키로 `teacher_class` / `teacher_class_fixed`를 골라 직접 비교할 수 있습니다.
 
 **정확도가 더 중요하고 속도는 4 FPS면 충분할 때** (정지 감시, 기록용)에는 R33 576을 쓰세요. 이 경우 카메라를 640×480 이상으로 받아야 합니다.
 
@@ -129,7 +142,7 @@ valid에는 운동장 무인 장면이 거의 없어서 hard-negative 효과(현
 }
 ```
 
-UI에서 `M` 키를 누르면 `s1_hn2_320` / `s1_320` / `r33_576` / `r46_fp32_reference` / `tail004`를 오가며 비교할 수 있습니다.
+UI에서 `M` 키를 누르면 `s1_hn2_320` / `s1_320` / `r33_576` / `r46_fp32_reference` / `tail004` / `teacher_class` / `teacher_class_fixed`를 오가며 비교할 수 있습니다(선생님 모델 2종은 비교 전용, [`TEACHER_BASELINE.md`](TEACHER_BASELINE.md) §5).
 
 ### 다른 프로젝트 (Python)
 

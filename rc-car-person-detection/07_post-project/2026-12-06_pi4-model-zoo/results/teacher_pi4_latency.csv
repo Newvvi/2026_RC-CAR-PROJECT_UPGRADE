@@ -1,0 +1,19 @@
+# 2026-12-08 Pi 4B (h2au1), ORT 1.27.0 CPU EP, rc_bench synthetic input, governor ondemand, throttled 0x0 (35-58'C); same session for all rows
+model,input,threads,infer_ms,p50_ms,p95_ms,fps
+teacher_320x240_fp32.onnx,320x240,1,333.10,335.77,337.52,2.98
+s1_hn2_320x240_fp32.onnx,320x240,1,132.87,135.20,135.55,7.40
+teacher_320x240_fp32.onnx,320x240,2,175.48,177.79,178.21,5.62
+s1_hn2_320x240_fp32.onnx,320x240,2,84.14,86.27,87.72,11.59
+teacher_320x240_fp32.onnx,320x240,3,136.41,138.74,139.66,7.21
+teacher_fixed_320x240_fp32.onnx,320x240,3,133.98,136.48,137.74,7.33
+s1_hn2_320x240_fp32.onnx,320x240,3,72.67,74.96,79.06,13.34
+r46_448x336_fp32.onnx,448x336,3,145.87,147.44,149.33,6.78
+teacher_320x240_fp32.onnx,320x240,4,107.61,109.87,111.45,9.10
+teacher_fixed_320x240_fp32.onnx,320x240,4,124.25,114.85,171.89,8.71
+s1_hn2_320x240_fp32.onnx,320x240,4,70.65,72.34,76.53,13.82
+r46_448x336_fp32.onnx,448x336,4,146.80,142.05,177.48,7.04
+# rc_headless (full app: synthetic camera 30fps, AI thread 3 threads), 15 s each; rss_kb / pcpu sampled at 10 s
+app_model,ai_ms,ai_fps,rss_kb,pcpu
+teacher_class,132,7.6,114244,269
+teacher_class_fixed,132,7.6,114244,269
+s1_hn2_320,76,13.2,112116,237
