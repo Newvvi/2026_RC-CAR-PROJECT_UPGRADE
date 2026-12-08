@@ -1,0 +1,21 @@
+{
+ "base": "p1_yolo26n_relu.json",
+ "name": "smoke_yolo",
+ "train": {
+  "epochs": 1,
+  "batch": 4,
+  "amp": false,
+  "eval_last": 1,
+  "warmup_epochs": 1
+ },
+ "data": {
+  "workers": 0,
+  "limit": 10
+ },
+ "yolo": {
+  "arch": "yolo26n",
+  "act": "relu",
+  "pretrained": false,
+  "cache": false
+ }
+}

@@ -21,3 +21,8 @@ Thumbs.db
 runs_tmp/
 **/checkpoints/last.pt
 *.tmp
+
+# 2026-12-08 추가: detector v2 Colab 패키지 (데이터 zip은 Drive로만, 코드 zip은 pack_code.py로 재생성)
+rc_v2_data*.zip
+rc_v2_build/
+rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/dist/

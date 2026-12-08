@@ -1,0 +1,11 @@
+sequence-like keys: 337 | spanning >1 split: 9
+valid: images whose video/sequence also has frames in train = 22 / 1531 (1.4%)
+test: images whose video/sequence also has frames in train = 28 / 1531 (1.8%)
+   fudanped {'train': 138, 'test': 3, 'valid': 3}
+   0 {'train': 129, 'test': 8, 'valid': 6}
+   pennped {'test': 3, 'train': 62, 'valid': 0}
+   crop {'train': 42, 'valid': 9, 'test': 6}
+   50-ways-to-fall_mp4 {'train': 41, 'test': 2, 'valid': 1}
+   fall {'test': 6, 'train': 25, 'valid': 0}
+   -1_-av513706663-p1-_mp4 {'train': 26, 'valid': 1, 'test': 0}
+   person {'train': 13, 'valid': 1, 'test': 0}

@@ -1,0 +1,353 @@
+"""Unified trainer: one JSON config controls model (rc preset or YOLO baseline), input size, data mix, augmentation,
+optimizer/EMA/warmup-cosine, loss (QFL + CIoU, TAL), KD and export.  See configs/README.md for every key.
+
+  python -m rc_detector_v2.train --config configs/p1_A.json --data /content/data/rc_v2_data --out /content/drive/MyDrive/rc_v2/runs/p1_A
+
+Auto-resume: if <out>/last.pt exists the run continues from the next epoch (optimizer, EMA, scaler, best, RNG).
+Every epoch: last.pt (atomic), log.jsonl, best.pt on best validation mAP50:95 (EMA weights).
+At the end: best EMA -> RepConv reparam -> ONNX (boxes/scores contract) + ORT parity check -> done.json.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import math
+import os
+import random
+import shutil
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+from torch import nn
+from torch.utils.data import DataLoader
+
+from .blocks import reparameterize
+from .config import PRESETS, ModelConfig
+from .data import (Entry, TrainDataset, ValCache, ValDataset, build_jpeg_cache, collate_train, collate_val, epoch_items,
+                   load_index, preload_labels, seed_worker)
+from .evaluation import GroupEval, ImageRecord, slices_for, to_ref
+from .loss import DetLoss
+from .model import Detector, ExportWrapper, count_params
+
+
+# ---- config -------------------------------------------------------------------------------------------------
+def deep_merge(a: dict, b: dict) -> dict:
+    out = copy.deepcopy(a)
+    for k, v in b.items():
+        out[k] = deep_merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else copy.deepcopy(v)
+    return out
+
+
+def load_config(path: Path) -> dict:
+    """JSON with optional "base": "other.json" (relative to this file), merged recursively."""
+    c = json.loads(Path(path).read_text(encoding="utf-8"))
+    if "base" in c:
+        base = load_config(Path(path).parent / c.pop("base"))
+        c = deep_merge(base, c)
+    return c
+
+
+def model_config(cfg: dict) -> ModelConfig:
+    m = cfg["model"]
+    base = PRESETS[m["preset"]].to_dict()
+    return ModelConfig.from_dict(deep_merge(base, m.get("overrides", {})))
+
+
+# ---- EMA / optimizer / schedule ------------------------------------------------------------------------------
+class ModelEMA:
+    """exponential moving average of weights with warm-up ramp d = decay * (1 - exp(-updates / tau))."""
+
+    def __init__(self, model: nn.Module, decay: float, tau: float, updates: int = 0) -> None:
+        self.ema = copy.deepcopy(model).eval()
+        for p in self.ema.parameters():
+            p.requires_grad_(False)
+        self.decay, self.tau, self.updates = decay, tau, updates
+
+    @torch.no_grad()
+    def update(self, model: nn.Module) -> None:
+        self.updates += 1
+        d = self.decay * (1 - math.exp(-self.updates / self.tau))
+        msd = model.state_dict()
+        for k, v in self.ema.state_dict().items():
+            if v.dtype.is_floating_point:
+                v.mul_(d).add_(msd[k].detach(), alpha=1 - d)
+            else:
+                v.copy_(msd[k])
+
+
+def make_optimizer(model: nn.Module, t: dict) -> torch.optim.Optimizer:
+    decay, no_decay = [], []
+    for n, p in model.named_parameters():
+        (decay if p.ndim > 1 and "scales" not in n else no_decay).append(p)
+    groups = [{"params": decay, "weight_decay": t["weight_decay"]}, {"params": no_decay, "weight_decay": 0.0}]
+    if t["optimizer"] == "sgd":
+        return torch.optim.SGD(groups, lr=t["lr"], momentum=t["momentum"], nesterov=True)
+    if t["optimizer"] == "adamw":
+        return torch.optim.AdamW(groups, lr=t["lr"], betas=(t["momentum"], 0.999))
+    raise ValueError(f"unknown optimizer {t['optimizer']!r}")
+
+
+def lr_factor(it: int, warm_it: int, total_it: int, final: float) -> float:
+    """linear warm-up to 1, then cosine to `final`."""
+    if it < warm_it:
+        return (it + 1) / warm_it
+    p = (it - warm_it) / max(total_it - warm_it, 1)
+    return final + (1 - final) * 0.5 * (1 + math.cos(math.pi * min(p, 1.0)))
+
+
+def set_lr(opt: torch.optim.Optimizer, t: dict, it: int, warm_it: int, total_it: int) -> float:
+    f = lr_factor(it, warm_it, total_it, t["lr_final"])
+    lr = t["lr"] * f
+    for gi, g in enumerate(opt.param_groups):
+        if it < warm_it and gi == 1:            # biases / BN: start high and come down (YOLO-style)
+            w = it / warm_it
+            g["lr"] = t["warmup_bias_lr"] * (1 - w) + lr * w
+        else:
+            g["lr"] = lr
+        if "momentum" in g and it < warm_it:
+            g["momentum"] = 0.8 + (t["momentum"] - 0.8) * it / warm_it
+    return lr
+
+
+# ---- validation -----------------------------------------------------------------------------------------------
+@torch.no_grad()
+def evaluate(model: nn.Module, vc: ValCache, device: torch.device, batch: int = 32) -> dict[str, float]:
+    """rc_car_v2 letterbox (cached) -> boxes/scores -> conf 0.05, NMS 0.5, top 100 -> source px (clamped) -> 448x336 ref."""
+    import torchvision
+    model.eval()
+    wrap = ExportWrapper(model)
+    recs = []
+    for i0 in range(0, len(vc.gts), batch):
+        x = vc.images[i0:i0 + batch].to(device, non_blocking=True).float() / 255.0   # [B,3,H,W]
+        boxes, scores = wrap(x)                                                     # [B,N,4], [B,N]
+        sl = slice(i0, i0 + batch)
+        for b, s, gt, lb, (w0, h0) in zip(boxes.float(), scores.float(), vc.gts[sl], vc.lbs[sl], vc.sizes[sl]):
+            k = s >= 0.05
+            b, s = b[k], s[k]
+            keep = torchvision.ops.nms(b, s, 0.5)[:100]
+            det = to_ref(lb.to_source(b[keep].cpu().numpy()), w0, h0)
+            recs.append(ImageRecord(group=str(len(recs)), gt=to_ref(gt, w0, h0), det=det, scores=s[keep].cpu().numpy(),
+                                    gt_slices=slices_for(gt, w0, h0)))
+    return GroupEval(recs).metrics()
+
+
+def evaluate_onnx(path: Path, root: Path, entries: list[Entry], workers: int = 2, threads: int = 0) -> dict[str, float]:
+    """Same protocol as evaluate(), but through ONNX Runtime CPU (what the Pi runs) -> deployment-faithful numbers."""
+    import onnxruntime as ort
+    import torch
+    import torchvision
+    so = ort.SessionOptions()
+    if threads:
+        so.intra_op_num_threads = threads
+    se = ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
+    _, _, h, w = se.get_inputs()[0].shape
+    dl = DataLoader(ValDataset(root, entries, w, h), batch_size=1, num_workers=workers, collate_fn=collate_val,
+                    worker_init_fn=seed_worker)
+    recs = []
+    for imgs, gts, lbs, sizes in dl:
+        b, s = se.run(None, {"images": imgs.float().numpy() / 255.0})
+        b, s = torch.from_numpy(b[0]).float(), torch.from_numpy(s[0]).float()       # [N,4], [N]
+        k = s >= 0.05
+        b, s = b[k], s[k]
+        keep = torchvision.ops.nms(b, s, 0.5)[:100]
+        (w0, h0), gt, lb = sizes[0], gts[0], lbs[0]
+        recs.append(ImageRecord(group=str(len(recs)), gt=to_ref(gt, w0, h0), det=to_ref(lb.to_source(b[keep].numpy()), w0, h0),
+                                scores=s[keep].numpy(), gt_slices=slices_for(gt, w0, h0)))
+    return GroupEval(recs).metrics()
+
+
+# ---- export ---------------------------------------------------------------------------------------------------
+def export_onnx(mcfg: ModelConfig, state: dict, w: int, h: int, path: Path, opset: int = 17) -> dict[str, Any]:
+    m = Detector(mcfg)
+    m.load_state_dict(state)
+    m = reparameterize(m.eval())
+    wrap = ExportWrapper(m).eval()
+    x = torch.rand(1, 3, h, w)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    torch.onnx.export(wrap, x, str(path), opset_version=opset, do_constant_folding=True, input_names=["images"],
+                      output_names=["boxes", "scores"], dynamo=False)
+    import onnxruntime as ort
+    se = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+    ob, os_ = se.run(None, {"images": x.numpy()})
+    with torch.no_grad():
+        tb, ts = wrap(x)
+    return {"onnx": path.name, "params": count_params(m), "max_abs_diff_boxes": float(np.abs(ob - tb.numpy()).max()),
+            "max_abs_diff_scores": float(np.abs(os_ - ts.numpy()).max())}
+
+
+# ---- main loop ------------------------------------------------------------------------------------------------
+def save_atomic(obj: Any, path: Path) -> None:
+    tmp = Path(os.environ.get("TMPDIR", "/tmp" if os.name != "nt" else os.environ.get("TEMP", "."))) / f"_{path.name}.{os.getpid()}"
+    torch.save(obj, tmp)
+    shutil.move(str(tmp), str(path))
+
+
+def train_rc(cfg: dict, root: Path, out: Path, device: torch.device, max_hours: float = 0.0) -> dict:
+    t_cfg, d_cfg, A = cfg["train"], cfg["data"], cfg["aug"]
+    W, H = cfg["input"]["w"], cfg["input"]["h"]
+    seed = t_cfg["seed"]
+    random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
+    torch.backends.cudnn.benchmark = True
+    entries = load_index(root)
+    lim = d_cfg.get("limit", 0)
+    tr_src = {"v1_train", "coco", "coco_neg"}
+    tr = [e for e in entries if e.src in tr_src]
+    va = [e for e in entries if e.src == d_cfg["val_split"]]
+    if lim:                                     # smoke tests: first `lim` images of each source
+        cnt: dict[str, int] = {}
+        sub = []
+        for e in tr:
+            if cnt.get(e.src, 0) < lim:
+                sub.append(e)
+                cnt[e.src] = cnt.get(e.src, 0) + 1
+        tr, va = sub, va[:lim]
+    if not tr or not va:
+        raise SystemExit(f"no training ({len(tr)}) or validation ({len(va)}) images under {root}")
+    kd = None
+    if cfg["kd"]["enabled"]:
+        kp = Path(cfg["kd"]["labels"])
+        kd = json.loads((kp if kp.is_absolute() else root / kp).read_text(encoding="utf-8"))
+    mcfg = model_config(cfg)
+    model = Detector(mcfg).to(device)
+    t_prep = time.time()
+    labels = preload_labels(root, tr)
+    cache = None
+    if d_cfg.get("cache", "jpeg") == "jpeg":
+        cdir = Path(d_cfg["cache_dir"]) if d_cfg.get("cache_dir") else root.parent / "_cache"
+        cache = build_jpeg_cache(root, tr, W, H, cdir, workers=max(2, (os.cpu_count() or 2)))
+    vc = ValCache(root, va, W, H, workers=max(2, (os.cpu_count() or 2)))
+    print(f"data prep {time.time() - t_prep:.0f} s (labels, {'jpeg cache' if cache else 'no cache'}, val cache {len(va)})", flush=True)
+    ds = TrainDataset(root, tr, W, H, A, d_cfg["min_box_px"], kd, labels=labels, cache=cache)
+    loss_fn = DetLoss({**cfg["loss"], "_kd": cfg["kd"] if cfg["kd"]["enabled"] else None}, model.head.strides)
+    opt = make_optimizer(model, t_cfg)
+    ema = ModelEMA(model, t_cfg["ema"], t_cfg["ema_tau"])
+    amp = bool(t_cfg["amp"]) and device.type == "cuda"
+    scaler = torch.amp.GradScaler("cuda", enabled=amp)
+    E = t_cfg["epochs"]
+    start, best, best_ep = 0, -1.0, -1
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "config.json").write_text(json.dumps(cfg, indent=1), encoding="utf-8")
+    last = out / "last.pt"
+    if last.exists():
+        ck = torch.load(last, map_location=device, weights_only=False)
+        model.load_state_dict(ck["model"]); ema.ema.load_state_dict(ck["ema"]); ema.updates = ck["ema_updates"]
+        opt.load_state_dict(ck["opt"]); scaler.load_state_dict(ck["scaler"])
+        start, best, best_ep = ck["epoch"] + 1, ck["best"], ck["best_epoch"]
+        print(f"resumed from {last}: continuing with epoch {start + 1}/{E} (best mAP {best:.4f} @ {best_ep})", flush=True)
+    n_items = len(epoch_items(tr, d_cfg["coco_ratio"], d_cfg["neg_ratio"], d_cfg["samples_per_epoch"], random.Random(0)))
+    steps = max(1, n_items // t_cfg["batch"])
+    total_it, warm_it = E * steps, max(1, int(t_cfg["warmup_epochs"] * steps))
+    print(f"model {mcfg_name(cfg)} params {count_params(model):,} | input {W}x{H} | train imgs {len(tr)} "
+          f"(epoch {n_items} samples, {steps} steps x {t_cfg['batch']}) | val {len(va)} | device {device} amp {amp}", flush=True)
+    t_run = time.time()
+    for ep in range(start, E):
+        t0 = time.time()
+        rng = random.Random(seed * 1000 + ep)
+        items = epoch_items(tr, d_cfg["coco_ratio"], d_cfg["neg_ratio"], d_cfg["samples_per_epoch"], rng)
+        ds.set_epoch(items, mosaic_on=ep < E - A["close_mosaic"], epoch=ep)
+        g = torch.Generator(); g.manual_seed(seed * 1000 + ep)
+        dl = DataLoader(ds, batch_size=t_cfg["batch"], shuffle=False, drop_last=True, num_workers=d_cfg["workers"],
+                        collate_fn=collate_train, worker_init_fn=seed_worker, generator=g, pin_memory=device.type == "cuda",
+                        persistent_workers=False, prefetch_factor=4 if d_cfg["workers"] else None)
+        model.train()
+        agg: dict[str, float] = {}
+        nb = 0
+        for bi, batch in enumerate(dl):
+            it = ep * steps + bi
+            lr = set_lr(opt, t_cfg, it, warm_it, total_it)
+            imgs = batch["images"].to(device, non_blocking=True).float() / 255.0        # [B,3,H,W]
+            b = {k: v.to(device, non_blocking=True) for k, v in batch.items() if k != "images"}
+            with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=amp):
+                pred = model(imgs)
+            loss, logs = loss_fn(pred, b)
+            opt.zero_grad(set_to_none=True)
+            scaler.scale(loss).backward()
+            scaler.unscale_(opt)
+            nn.utils.clip_grad_norm_(model.parameters(), t_cfg["grad_clip"])
+            scaler.step(opt); scaler.update()
+            ema.update(model)
+            for k, v in logs.items():
+                agg[k] = agg.get(k, 0.0) + v
+            nb += 1
+            if not math.isfinite(float(loss)):
+                raise FloatingPointError(f"non-finite loss at epoch {ep} step {bi}: {logs}")
+            if bi % max(1, steps // 5) == 0:
+                print(f"  ep {ep + 1}/{E} step {bi}/{steps} loss {float(loss):.4f} lr {lr:.5f} "
+                      + " ".join(f"{k} {v:.3f}" for k, v in logs.items()), flush=True)
+        rec = {"epoch": ep + 1, "lr": lr, "train_sec": round(time.time() - t0, 1), **{k: v / max(nb, 1) for k, v in agg.items()}}
+        if (ep + 1) % t_cfg["eval_every"] == 0 or ep >= E - t_cfg["eval_last"]:
+            t1 = time.time()
+            m = evaluate(ema.ema, vc, device)
+            rec.update({f"val_{k}": v for k, v in m.items() if k in ("map50_95", "ap50", "ap75", "best_f1", "recall@p0.75",
+                                                                    "recall_small_16_32", "foot_err_median", "op_thr")})
+            rec["val_sec"] = round(time.time() - t1, 1)
+            if m["map50_95"] > best:
+                best, best_ep = m["map50_95"], ep + 1
+                save_atomic({"model_cfg": mcfg.to_dict(), "ema": ema.ema.state_dict(), "epoch": ep + 1, "metrics": m,
+                             "input": [W, H]}, out / "best.pt")
+        with open(out / "log.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec) + "\n")
+        save_atomic({"model": model.state_dict(), "ema": ema.ema.state_dict(), "ema_updates": ema.updates,
+                     "opt": opt.state_dict(), "scaler": scaler.state_dict(), "epoch": ep, "best": best, "best_epoch": best_ep,
+                     "cfg": cfg}, last)
+        print(f"epoch {ep + 1}/{E} done: " + " ".join(f"{k} {v:.4f}" if isinstance(v, float) else f"{k} {v}" for k, v in rec.items())
+              + f" | best {best:.4f} @ {best_ep}", flush=True)
+        ep_h = (time.time() - t0) / 3600
+        print(f"  projected: {ep_h * (E - ep - 1):.2f} h left for this run (~{ep_h * (E - ep - 1) * 1.2:.2f} CU on T4)", flush=True)
+        if max_hours and (time.time() - t_run) / 3600 > max_hours and ep + 1 < E:
+            print(f"time budget {max_hours} h reached after epoch {ep + 1}: stopping (resume later)", flush=True)
+            return {"status": "paused", "epoch": ep + 1}
+    ck = torch.load(out / "best.pt", map_location="cpu", weights_only=False)
+    info = export_onnx(mcfg, ck["ema"], W, H, out / "model.onnx", cfg["export"]["opset"])
+    om = evaluate_onnx(out / "model.onnx", root, va, workers=d_cfg["workers"])
+    info.update({f"onnx_val_{k}": om[k] for k in ("map50_95", "ap50", "best_f1", "recall@p0.75")})
+    done = {"name": cfg["name"], "backend": "rc", "preset": cfg["model"]["preset"], "input": f"{W}x{H}", "best_epoch": ck["epoch"],
+            "epochs": E, **{f"val_{k}": v for k, v in ck["metrics"].items()}, **info,
+            "hours": round((time.time() - t_run) / 3600, 3)}
+    (out / "done.json").write_text(json.dumps(done, indent=1), encoding="utf-8")
+    print("DONE " + json.dumps({k: done[k] for k in ("name", "best_epoch", "val_map50_95", "val_best_f1", "onnx", "max_abs_diff_scores")}), flush=True)
+    return done
+
+
+def mcfg_name(cfg: dict) -> str:
+    return cfg["model"]["preset"] if cfg["backend"] == "rc" else f"{cfg['yolo']['arch']}_{cfg['yolo']['act']}"
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--config", type=Path, required=True)
+    ap.add_argument("--data", type=Path, default=None, help="data root (overrides config data.root)")
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    ap.add_argument("--max-hours", type=float, default=0.0, help="pause (resumable) after this many hours")
+    ap.add_argument("--set", action="append", default=[], help="override, e.g. --set train.epochs=1 --set data.limit=10")
+    a = ap.parse_args()
+    cfg = load_config(a.config)
+    for kv in a.set:
+        k, v = kv.split("=", 1)
+        d = cfg
+        *path, leaf = k.split(".")
+        for p in path:
+            d = d.setdefault(p, {})
+        try:
+            d[leaf] = json.loads(v)
+        except json.JSONDecodeError:
+            d[leaf] = v
+    root = a.data or Path(cfg["data"]["root"])
+    if (a.out / "done.json").exists():
+        print(f"{a.out}/done.json exists: nothing to do", flush=True)
+        return
+    if cfg["backend"] == "yolo":
+        from .yolo_backend import train_yolo
+        train_yolo(cfg, root, a.out, a.device)
+    else:
+        train_rc(cfg, root, a.out, torch.device(a.device), a.max_hours)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

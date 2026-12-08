@@ -1,0 +1,103 @@
+{
+ "name": "base",
+ "backend": "rc",
+ "model": {
+  "preset": "d_n",
+  "overrides": {}
+ },
+ "yolo": {
+  "arch": "yolo26n",
+  "act": "silu",
+  "pretrained": true,
+  "cache": "ram"
+ },
+ "input": {
+  "w": 320,
+  "h": 240
+ },
+ "data": {
+  "root": "/content/data/rc_v2_data",
+  "coco_ratio": 0.3,
+  "neg_ratio": 0.1,
+  "samples_per_epoch": 0,
+  "min_box_px": 2,
+  "workers": 2,
+  "val_split": "v1_valid",
+  "limit": 0
+ },
+ "aug": {
+  "mosaic": 0.8,
+  "close_mosaic": 5,
+  "scale": [
+   0.5,
+   1.5
+  ],
+  "translate": 0.1,
+  "flip": 0.5,
+  "zoom_crop": 0.3,
+  "zoom_ratio": [
+   0.6,
+   1.0
+  ],
+  "hsv": [
+   0.015,
+   0.6,
+   0.4
+  ],
+  "contrast": 0.2,
+  "blur": 0.1,
+  "noise": 0.1,
+  "jpeg": 0.15,
+  "jpeg_q": [
+   35,
+   90
+  ],
+  "dropout": 0.25,
+  "dropout_holes": [
+   1,
+   3
+  ],
+  "dropout_size": [
+   0.05,
+   0.2
+  ]
+ },
+ "train": {
+  "epochs": 36,
+  "batch": 64,
+  "optimizer": "sgd",
+  "lr": 0.01,
+  "momentum": 0.937,
+  "weight_decay": 0.0005,
+  "warmup_epochs": 2,
+  "warmup_bias_lr": 0.1,
+  "lr_final": 0.05,
+  "ema": 0.9998,
+  "ema_tau": 2000,
+  "amp": true,
+  "grad_clip": 10.0,
+  "seed": 0,
+  "eval_every": 1,
+  "eval_last": 6
+ },
+ "loss": {
+  "w_cls": 1.0,
+  "w_box": 2.5,
+  "qfl_beta": 2.0,
+  "assigner": {
+   "topk": 10,
+   "alpha": 0.5,
+   "beta": 6.0,
+   "center_radius": 2.5
+  }
+ },
+ "kd": {
+  "enabled": false,
+  "labels": "kd_labels.json",
+  "weight": 0.5,
+  "min_score": 0.25
+ },
+ "export": {
+  "opset": 17
+ }
+}

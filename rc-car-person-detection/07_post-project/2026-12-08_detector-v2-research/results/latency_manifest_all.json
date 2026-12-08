@@ -1,0 +1,2977 @@
+{
+ "v1_silu_320x240.onnx": {
+  "name": "v1_silu",
+  "family": "rc_v2",
+  "act": "silu",
+  "size": "320x240",
+  "params": 323546,
+  "macs": 216994880,
+  "cfg": {
+   "act": "silu",
+   "backbone": {
+    "block": "ds",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     160
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 2,
+    "shared_trunk": false,
+    "quality": true,
+    "dist_act": "softplus",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "v1_relu_320x240.onnx": {
+  "name": "v1_relu",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 323546,
+  "macs": 216994880,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "ds",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     160
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 2,
+    "shared_trunk": false,
+    "quality": true,
+    "dist_act": "softplus",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "v1_relu_noP2_320x240.onnx": {
+  "name": "v1_relu_noP2",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 319369,
+  "macs": 144418880,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "ds",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     160
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 2,
+    "shared_trunk": false,
+    "quality": true,
+    "dist_act": "softplus",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "v1_relu_t1_320x240.onnx": {
+  "name": "v1_relu_t1",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 317690,
+  "macs": 182083520,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "ds",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     160
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": true,
+    "dist_act": "softplus",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "v1_relu_noP2_t1_320x240.onnx": {
+  "name": "v1_relu_noP2_t1",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 313513,
+  "macs": 135773120,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "ds",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     160
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": true,
+    "dist_act": "softplus",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_320x240.onnx": {
+  "name": "d_n",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 1722712,
+  "macs": 578553600,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_fpn_320x240.onnx": {
+  "name": "d_n_fpn",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 1575000,
+  "macs": 550536960,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_p2_320x240.onnx": {
+  "name": "d_n_p2",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 1809246,
+  "macs": 785760000,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": 32,
+    "refine": "rep",
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_t2_320x240.onnx": {
+  "name": "d_n_t2",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 1796568,
+  "macs": 695043840,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 2,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_shared_320x240.onnx": {
+  "name": "d_n_shared",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 1685784,
+  "macs": 520308480,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": true,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_t0_320x240.onnx": {
+  "name": "d_n_t0",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 1648856,
+  "macs": 462063360,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 0,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_dw_320x240.onnx": {
+  "name": "d_n_dw",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 1434712,
+  "macs": 401497600,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "dw",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_t_320x240.onnx": {
+  "name": "d_t",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 949768,
+  "macs": 308424000,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     192
+    ],
+    "depths": [
+     1,
+     1,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_s_320x240.onnx": {
+  "name": "d_s",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 2585880,
+  "macs": 1047472320,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     48,
+     96,
+     160,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     3,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 80,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_m_320x240.onnx": {
+  "name": "d_m",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 4844800,
+  "macs": 1734441600,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 24,
+    "widths": [
+     64,
+     128,
+     192,
+     320
+    ],
+    "depths": [
+     1,
+     2,
+     3,
+     2
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 96,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "r_n_320x240.onnx": {
+  "name": "r_n",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 2323480,
+  "macs": 669976320,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "res",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "c_n_320x240.onnx": {
+  "name": "c_n",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 1367000,
+  "macs": 450103040,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "csp",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "yolov8n_silu_320x256.onnx": {
+  "name": "yolov8n_silu",
+  "family": "yolo",
+  "act": "silu",
+  "size": "320x256",
+  "camera_size": "320x240",
+  "params": 3005843,
+  "macs": 808273920
+ },
+ "yolov8n_relu_320x256.onnx": {
+  "name": "yolov8n_relu",
+  "family": "yolo",
+  "act": "relu",
+  "size": "320x256",
+  "camera_size": "320x240",
+  "params": 3005843,
+  "macs": 808273920
+ },
+ "yolo11n_silu_320x256.onnx": {
+  "name": "yolo11n_silu",
+  "family": "yolo",
+  "act": "silu",
+  "size": "320x256",
+  "camera_size": "320x240",
+  "params": 2582347,
+  "macs": 632284160
+ },
+ "yolo11n_relu_320x256.onnx": {
+  "name": "yolo11n_relu",
+  "family": "yolo",
+  "act": "relu",
+  "size": "320x256",
+  "camera_size": "320x240",
+  "params": 2582347,
+  "macs": 632284160
+ },
+ "yolo26n_silu_320x256.onnx": {
+  "name": "yolo26n_silu",
+  "family": "yolo",
+  "act": "silu",
+  "size": "320x256",
+  "camera_size": "320x240",
+  "params": 2375031,
+  "macs": 521149440
+ },
+ "yolo26n_relu_320x256.onnx": {
+  "name": "yolo26n_relu",
+  "family": "yolo",
+  "act": "relu",
+  "size": "320x256",
+  "camera_size": "320x240",
+  "params": 2375031,
+  "macs": 521149440
+ },
+ "v1_silu_384x288.onnx": {
+  "name": "v1_silu",
+  "family": "rc_v2",
+  "act": "silu",
+  "size": "384x288",
+  "params": 323546,
+  "macs": 311325120,
+  "cfg": {
+   "act": "silu",
+   "backbone": {
+    "block": "ds",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     160
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 2,
+    "shared_trunk": false,
+    "quality": true,
+    "dist_act": "softplus",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "v1_relu_384x288.onnx": {
+  "name": "v1_relu",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 323546,
+  "macs": 311325120,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "ds",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     160
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 2,
+    "shared_trunk": false,
+    "quality": true,
+    "dist_act": "softplus",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "v1_relu_noP2_384x288.onnx": {
+  "name": "v1_relu_noP2",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 319369,
+  "macs": 206815680,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "ds",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     160
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 2,
+    "shared_trunk": false,
+    "quality": true,
+    "dist_act": "softplus",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "v1_relu_t1_384x288.onnx": {
+  "name": "v1_relu_t1",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 317690,
+  "macs": 261092160,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "ds",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     160
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": true,
+    "dist_act": "softplus",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "v1_relu_noP2_t1_384x288.onnx": {
+  "name": "v1_relu_noP2_t1",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 313513,
+  "macs": 194405184,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "ds",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     160
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": true,
+    "dist_act": "softplus",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_384x288.onnx": {
+  "name": "d_n",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 1722712,
+  "macs": 825299712,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_fpn_384x288.onnx": {
+  "name": "d_n_fpn",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 1575000,
+  "macs": 785486592,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_p2_384x288.onnx": {
+  "name": "d_n_p2",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 1809246,
+  "macs": 1123676928,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": 32,
+    "refine": "rep",
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_t2_384x288.onnx": {
+  "name": "d_n_t2",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 1796568,
+  "macs": 992514816,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 2,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_shared_384x288.onnx": {
+  "name": "d_n_shared",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 1685784,
+  "macs": 741692160,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": true,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_t0_384x288.onnx": {
+  "name": "d_n_t0",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 1648856,
+  "macs": 658084608,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 0,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_dw_384x288.onnx": {
+  "name": "d_n_dw",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 1434712,
+  "macs": 571497984,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "dw",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_t_384x288.onnx": {
+  "name": "d_t",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 949768,
+  "macs": 439732800,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     192
+    ],
+    "depths": [
+     1,
+     1,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_s_384x288.onnx": {
+  "name": "d_s",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 2585880,
+  "macs": 1499235264,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     48,
+     96,
+     160,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     3,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 80,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_m_384x288.onnx": {
+  "name": "d_m",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 4844800,
+  "macs": 2477132928,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 24,
+    "widths": [
+     64,
+     128,
+     192,
+     320
+    ],
+    "depths": [
+     1,
+     2,
+     3,
+     2
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 96,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "r_n_384x288.onnx": {
+  "name": "r_n",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 2323480,
+  "macs": 952701696,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "res",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "c_n_384x288.onnx": {
+  "name": "c_n",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 1367000,
+  "macs": 641274624,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "csp",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "yolov8n_silu_384x288.onnx": {
+  "name": "yolov8n_silu",
+  "family": "yolo",
+  "act": "silu",
+  "size": "384x288",
+  "camera_size": "384x288",
+  "params": 3005843,
+  "macs": 1091169792
+ },
+ "yolov8n_relu_384x288.onnx": {
+  "name": "yolov8n_relu",
+  "family": "yolo",
+  "act": "relu",
+  "size": "384x288",
+  "camera_size": "384x288",
+  "params": 3005843,
+  "macs": 1091169792
+ },
+ "yolo11n_silu_384x288.onnx": {
+  "name": "yolo11n_silu",
+  "family": "yolo",
+  "act": "silu",
+  "size": "384x288",
+  "camera_size": "384x288",
+  "params": 2582347,
+  "macs": 854164224
+ },
+ "yolo11n_relu_384x288.onnx": {
+  "name": "yolo11n_relu",
+  "family": "yolo",
+  "act": "relu",
+  "size": "384x288",
+  "camera_size": "384x288",
+  "params": 2582347,
+  "macs": 854164224
+ },
+ "yolo26n_silu_384x288.onnx": {
+  "name": "yolo26n_silu",
+  "family": "yolo",
+  "act": "silu",
+  "size": "384x288",
+  "camera_size": "384x288",
+  "params": 2375031,
+  "macs": 704712960
+ },
+ "yolo26n_relu_384x288.onnx": {
+  "name": "yolo26n_relu",
+  "family": "yolo",
+  "act": "relu",
+  "size": "384x288",
+  "camera_size": "384x288",
+  "params": 2375031,
+  "macs": 704712960
+ },
+ "s1_hn2_320x240_fp32.onnx": {
+  "name": "s1_hn2 (zoo, trained)",
+  "family": "anchor",
+  "act": "silu",
+  "size": "320x240",
+  "params": 323546,
+  "macs": 216994880
+ },
+ "teacher_fixed_320x240_fp32.onnx": {
+  "name": "teacher_fixed (zoo)",
+  "family": "anchor",
+  "act": "relu",
+  "size": "320x240",
+  "params": 2868677,
+  "macs": 1490841600
+ },
+ "d_t_dw_320x240.onnx": {
+  "name": "d_t_dw",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 789064,
+  "macs": 209424000,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     192
+    ],
+    "depths": [
+     1,
+     1,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "p2_refine": null,
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_t_p2_320x240.onnx": {
+  "name": "d_t_p2",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 976678,
+  "macs": 351076800,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     192
+    ],
+    "depths": [
+     1,
+     1,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 48,
+    "p2_channels": 24,
+    "refine": "rep",
+    "p2_refine": "dw",
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "p2_tower": "dw",
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_dw_p2_320x240.onnx": {
+  "name": "d_n_dw_p2",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 1449854,
+  "macs": 436940800,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": 32,
+    "refine": "dw",
+    "p2_refine": null,
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_p2dw_320x240.onnx": {
+  "name": "d_n_p2dw",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 1766758,
+  "macs": 642403200,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": 24,
+    "refine": "rep",
+    "p2_refine": "dw",
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "p2_tower": "dw",
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_dw_s3_320x240.onnx": {
+  "name": "d_n_dw_s3",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 1582296,
+  "macs": 445734400,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     3,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "dw",
+    "p2_refine": null,
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_w_320x240.onnx": {
+  "name": "d_n_w",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "320x240",
+  "params": 1798264,
+  "macs": 554100480,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     160,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "p2_refine": null,
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": true,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_t_dw_384x288.onnx": {
+  "name": "d_t_dw",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 789064,
+  "macs": 297820800,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     192
+    ],
+    "depths": [
+     1,
+     1,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "p2_refine": null,
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_t_p2_384x288.onnx": {
+  "name": "d_t_p2",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 976678,
+  "macs": 501152832,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     192
+    ],
+    "depths": [
+     1,
+     1,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 48,
+    "p2_channels": 24,
+    "refine": "rep",
+    "p2_refine": "dw",
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "p2_tower": "dw",
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_dw_p2_384x288.onnx": {
+  "name": "d_n_dw_p2",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 1449854,
+  "macs": 622536192,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": 32,
+    "refine": "dw",
+    "p2_refine": null,
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_p2dw_384x288.onnx": {
+  "name": "d_n_p2dw",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 1766758,
+  "macs": 917243136,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": 24,
+    "refine": "rep",
+    "p2_refine": "dw",
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "p2_tower": "dw",
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_dw_s3_384x288.onnx": {
+  "name": "d_n_dw_s3",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 1582296,
+  "macs": 635198976,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     3,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "dw",
+    "p2_refine": null,
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_w_384x288.onnx": {
+  "name": "d_n_w",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "384x288",
+  "params": 1798264,
+  "macs": 790352640,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     160,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "p2_refine": null,
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": true,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_t_dw_448x336.onnx": {
+  "name": "d_t_dw",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "448x336",
+  "params": 789064,
+  "macs": 409012800,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     192
+    ],
+    "depths": [
+     1,
+     1,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "p2_refine": null,
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_t_p2_448x336.onnx": {
+  "name": "d_t_p2",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "448x336",
+  "params": 976678,
+  "macs": 686400288,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     192
+    ],
+    "depths": [
+     1,
+     1,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 48,
+    "p2_channels": 24,
+    "refine": "rep",
+    "p2_refine": "dw",
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "p2_tower": "dw",
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_dw_p2_448x336.onnx": {
+  "name": "d_n_dw_p2",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "448x336",
+  "params": 1449854,
+  "macs": 853814528,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": 32,
+    "refine": "dw",
+    "p2_refine": null,
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_p2dw_448x336.onnx": {
+  "name": "d_n_p2dw",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "448x336",
+  "params": 1766758,
+  "macs": 1256070144,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": 24,
+    "refine": "rep",
+    "p2_refine": "dw",
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "p2_tower": "dw",
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_dw_s3_448x336.onnx": {
+  "name": "d_n_dw_s3",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "448x336",
+  "params": 1582296,
+  "macs": 871049984,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     3,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "dw",
+    "p2_refine": null,
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_w_448x336.onnx": {
+  "name": "d_n_w",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "448x336",
+  "params": 1798264,
+  "macs": 1083100032,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     160,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "p2_refine": null,
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": true,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "v1_relu_noP2_t1_448x336.onnx": {
+  "name": "v1_relu_noP2_t1",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "448x336",
+  "params": 313513,
+  "macs": 265684384,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "ds",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     160
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "p2_refine": null,
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": true,
+    "dist_act": "softplus",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "v1_relu_noP2_448x336.onnx": {
+  "name": "v1_relu_noP2",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "448x336",
+  "params": 319369,
+  "macs": 282614752,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "ds",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     160
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "p2_refine": null,
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 2,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": true,
+    "dist_act": "softplus",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_t_448x336.onnx": {
+  "name": "d_t",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "448x336",
+  "params": 949768,
+  "macs": 602800800,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     192
+    ],
+    "depths": [
+     1,
+     1,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "rep",
+    "p2_refine": null,
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "v1_relu_t1_448x336.onnx": {
+  "name": "v1_relu_t1",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "448x336",
+  "params": 317690,
+  "macs": 356452768,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "ds",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     160
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "p2_refine": null,
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": true,
+    "dist_act": "softplus",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_dw_448x336.onnx": {
+  "name": "d_n_dw",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "448x336",
+  "params": 1434712,
+  "macs": 784345856,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "dw",
+    "p2_refine": null,
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 1,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "v1_relu_448x336.onnx": {
+  "name": "v1_relu",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "448x336",
+  "params": 323546,
+  "macs": 424863712,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "ds",
+    "stem": 16,
+    "widths": [
+     24,
+     48,
+     96,
+     160
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "fpn",
+    "channels": 48,
+    "p2_channels": null,
+    "refine": "dw",
+    "p2_refine": null,
+    "levels": [
+     "p2",
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "dw",
+    "tower_depth": 2,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": true,
+    "dist_act": "softplus",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "d_n_t0_448x336.onnx": {
+  "name": "d_n_t0",
+  "family": "rc_v2",
+  "act": "relu",
+  "size": "448x336",
+  "params": 1648856,
+  "macs": 902810496,
+  "cfg": {
+   "act": "relu",
+   "backbone": {
+    "block": "rep",
+    "stem": 16,
+    "widths": [
+     32,
+     64,
+     128,
+     256
+    ],
+    "depths": [
+     1,
+     2,
+     2,
+     1
+    ],
+    "expansion": 2.0
+   },
+   "neck": {
+    "kind": "pan",
+    "channels": 64,
+    "p2_channels": null,
+    "refine": "rep",
+    "p2_refine": null,
+    "levels": [
+     "p3",
+     "p4",
+     "p5"
+    ]
+   },
+   "head": {
+    "tower": "rep",
+    "tower_depth": 0,
+    "p2_tower": null,
+    "shared_trunk": false,
+    "quality": false,
+    "dist_act": "relu",
+    "prior_prob": 0.01
+   }
+  }
+ },
+ "yolo26n_relu_448x352.onnx": {
+  "name": "yolo26n_relu",
+  "family": "yolo",
+  "act": "relu",
+  "size": "448x352",
+  "camera_size": "448x336",
+  "params": 2375031,
+  "macs": 1007588736
+ }
+}

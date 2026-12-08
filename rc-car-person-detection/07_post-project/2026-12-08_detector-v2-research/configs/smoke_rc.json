@@ -1,0 +1,15 @@
+{
+ "base": "p1_A.json",
+ "name": "smoke_rc",
+ "train": {
+  "epochs": 1,
+  "batch": 4,
+  "amp": false,
+  "eval_last": 1,
+  "warmup_epochs": 1
+ },
+ "data": {
+  "workers": 0,
+  "limit": 10
+ }
+}
