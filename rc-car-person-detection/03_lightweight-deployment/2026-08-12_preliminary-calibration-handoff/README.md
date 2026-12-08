@@ -250,4 +250,6 @@ Detection / bbox / FPS 검증
 
 ## 모델 계보 메모 (2026-11-25 추가)
 
-이 폴더의 임시 모델은 문서·카탈로그에서 "temporary v4"로 불렸지만, `01_model-development/2026-08-06_legacy-v2-prototype` 계열의 `person_detector_training_v4.ipynb`(선생님 코드 기반, anchor 방식)와는 **다른 모델**이다. 출력이 `[1, 5, 15, 20]`인 단일 grid, anchor 없음, DSConv + Residual, 약 287만 파라미터의 **독자 계열 초기 모델**이며, 이후 모델 자체를 가볍게 하기 위해 P2~P5 FPN48 anchor-free 구조(rc_detector, 약 32만 파라미터)로 재설계했다. 계보 전체는 [`06_retrospective/2026-11-25_decision-record`](../../06_retrospective/2026-11-25_decision-record/).
+이 폴더의 임시 모델은 문서·카탈로그에서 "temporary v4"로 불렸지만, `01_model-development/2026-08-06_legacy-v2-prototype` 계열의 `person_detector_training_v4.ipynb`(선생님 코드 기반, anchor 방식)와는 **다른 모델**이다. 출력이 `[1, 5, 15, 20]`인 단일 grid, anchor 없음, DSConv + Residual, 약 287만 파라미터의 초기 모델이며, 이후 모델 자체를 가볍게 하기 위해 P2~P5 FPN48 anchor-free 구조(rc_detector, 약 32만 파라미터)로 재설계했다. 계보 전체는 [`06_retrospective/2026-11-25_decision-record`](../../06_retrospective/2026-11-25_decision-record/).
+
+> **정정 (2026-12-08):** 이 모델은 위에서 "독자 계열"로 적었지만, 선생님 수업 자료(`모델 학습코드.ipynb`)의 `PersonDetector`와 구조가 같은 **선생님 계열**입니다. 가중치는 수업 자료 `person_detector.pth`와 다릅니다(weight tensor 일치 0개). 선생님 모델과 지금 RC카 모델의 같은 조건 비교: [`TEACHER_BASELINE.md`](../../07_post-project/2026-12-06_pi4-model-zoo/TEACHER_BASELINE.md).

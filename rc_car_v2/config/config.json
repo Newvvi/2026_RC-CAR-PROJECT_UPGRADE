@@ -106,6 +106,24 @@
         "preprocess": { "letterbox": true, "pad": 114, "color": "rgb", "interpolation": "linear" },
         "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.20, "nms": 0.5, "max_det": 100 },
         "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
+      },
+      "teacher_class": {
+        "// note": "COMPARISON ONLY: class reference model (teacher notebook person_detector.pth), decode as written in the notebook (w,h = exp). Stretch resize like its training. See 07_post-project/2026-12-06_pi4-model-zoo/TEACHER_BASELINE.md",
+        "path": "../../rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/models/teacher_320x240_fp32.onnx",
+        "sha256": "419b565a837d89c5b3038c44a3657cd673eb35c7d59a1fcfc697caf227754a75",
+        "input": { "width": 320, "height": 240, "from_model": true },
+        "preprocess": { "letterbox": false, "color": "rgb", "interpolation": "linear" },
+        "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.31, "nms": 0.5, "max_det": 100 },
+        "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
+      },
+      "teacher_class_fixed": {
+        "// note": "COMPARISON ONLY: same teacher weights, w,h decode matched to its loss (sigmoid). Shows how much of the gap is the decode bug vs the model",
+        "path": "../../rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/models/teacher_fixed_320x240_fp32.onnx",
+        "sha256": "b51883c58ad53378030609e1cd858f1b1d530013fb6a8d3a6728094f1af5469e",
+        "input": { "width": 320, "height": 240, "from_model": true },
+        "preprocess": { "letterbox": false, "color": "rgb", "interpolation": "linear" },
+        "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.31, "nms": 0.5, "max_det": 100 },
+        "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
       }
     }
   },
