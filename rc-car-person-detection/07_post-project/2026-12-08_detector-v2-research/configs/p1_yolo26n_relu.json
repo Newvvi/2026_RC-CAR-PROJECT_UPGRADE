@@ -1,0 +1,13 @@
+{
+ "base": "base.json",
+ "name": "p1_yolo26n_relu",
+ "backend": "yolo",
+ "yolo": {
+  "arch": "yolo26n",
+  "act": "relu"
+ },
+ "input": {
+  "w": 320,
+  "h": 240
+ }
+}

@@ -1,0 +1,11 @@
+{
+ "base": "base.json",
+ "name": "p1_D",
+ "model": {
+  "preset": "d_n_dw"
+ },
+ "input": {
+  "w": 384,
+  "h": 288
+ }
+}
