@@ -1,0 +1,18 @@
+{
+ "base": "base.json",
+ "name": "p2a_B_adamw_bs16",
+ "model": {
+  "preset": "d_n"
+ },
+ "input": {
+  "w": 320,
+  "h": 240
+ },
+ "train": {
+  "batch": 16,
+  "optimizer": "adamw",
+  "lr": 0.001,
+  "momentum": 0.9,
+  "warmup_bias_lr": 0.0
+ }
+}
