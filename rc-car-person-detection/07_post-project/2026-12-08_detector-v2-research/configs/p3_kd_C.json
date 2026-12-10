@@ -1,0 +1,10 @@
+{
+ "base": "p2b_C.json",
+ "name": "p3_kd_C",
+ "kd": {
+  "enabled": true,
+  "labels": "kd_labels.json",
+  "weight": 0.5,
+  "min_score": 0.25
+ }
+}

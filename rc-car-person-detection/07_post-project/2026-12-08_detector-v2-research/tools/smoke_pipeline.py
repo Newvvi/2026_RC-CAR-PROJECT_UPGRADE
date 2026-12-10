@@ -40,6 +40,7 @@ def main() -> None:
     ap.add_argument("--data", type=Path, required=True, help="directory that contains rc_v2_data/")
     ap.add_argument("--work", type=Path, required=True)
     a = ap.parse_args()
+    a.data, a.work = a.data.resolve(), a.work.resolve()        # subprocesses run with cwd = code root
     data, runs = a.data / "rc_v2_data", a.work / "runs"
     py = [sys.executable, "-s"]
     fails: list[str] = []
@@ -47,9 +48,13 @@ def main() -> None:
     tr = py + ["-m", "rc_detector_v2.train", "--data", str(data), "--device", "cpu"]
     run("2 train rc (1 epoch) + export", tr + ["--config", "configs/smoke_rc.json", "--out", str(runs / "smoke_rc")], fails, expect="DONE")
     run("3 train yolo (1 epoch) + export", tr + ["--config", "configs/smoke_yolo.json", "--out", str(runs / "smoke_yolo")], fails, expect="DONE")
-    run("4a KD labels (teacher = smoke yolo)", py + ["tools/kd_labels.py", "--teacher", str(runs / "smoke_yolo/weights/best.pt"),
-        "--data", str(data), "--device", "cpu", "--conf", "0.001", "--limit", "40"], fails, expect="wrote")
-    run("4b train rc + KD", tr + ["--config", "configs/smoke_kd.json", "--out", str(runs / "smoke_kd")], fails, expect="kd_cls")
+    kd_json = a.work / "kd_labels_smoke.json"                     # never inside the data dir (it would ship in rc_v2_data.zip)
+    run("4a KD labels (teacher = smoke yolo .pt)", py + ["tools/kd_labels.py", "--teacher", str(runs / "smoke_yolo/weights/best.pt"),
+        "--data", str(data), "--device", "cpu", "--conf", "0.001", "--limit", "40", "--out", str(kd_json)], fails, expect="wrote")
+    run("4a2 KD labels (teacher = smoke yolo .onnx)", py + ["tools/kd_labels.py", "--teacher", str(runs / "smoke_yolo/model.onnx"),
+        "--data", str(data), "--conf", "0.001", "--limit", "10", "--out", str(a.work / "kd_labels_smoke_onnx.json")], fails, expect="wrote")
+    run("4b train rc + KD", tr + ["--config", "configs/smoke_kd.json", "--out", str(runs / "smoke_kd"), "--set", f"kd.labels={kd_json.as_posix()}"],
+        fails, expect="kd_cls")
     for r in ("smoke_rc", "smoke_yolo", "smoke_kd"):
         run(f"5 eval_v2 CLI on {r}/model.onnx", py + ["tools/eval_v2.py", str(runs / r / "model.onnx"), "--set", f"dir:{data / 'v1_grouped/valid/images'}",
             "--groups", str(data / "groups.csv"), "--limit", "10", "--boot", "100", "--out", str(a.work / "smoke_eval.jsonl")], fails, expect="| model |")

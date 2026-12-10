@@ -1,0 +1,7 @@
+{
+ "base": "p3_kd_D.json",
+ "name": "p3_kd_D_s1",
+ "train": {
+  "seed": 1
+ }
+}
