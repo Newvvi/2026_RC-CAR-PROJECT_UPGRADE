@@ -26,3 +26,11 @@ runs_tmp/
 rc_v2_data*.zip
 rc_v2_build/
 rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/dist/
+
+
+# 2026-12-10 추가: detector v2 로컬 산출물 (Colab runs/, 가중치, KD 라벨은 Drive·Desktop에만 보관)
+rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/runs/
+rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/**/*.pt
+rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/**/*.onnx
+rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/**/*.npz
+rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/**/kd_labels*.json
