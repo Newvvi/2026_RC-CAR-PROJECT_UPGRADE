@@ -1,0 +1,18 @@
+{
+ "base": "base.json",
+ "name": "p2b_D",
+ "model": {
+  "preset": "d_n_dw"
+ },
+ "input": {
+  "w": 384,
+  "h": 288
+ },
+ "train": {
+  "epochs": 100,
+  "optimizer": "adamw",
+  "lr": 0.002,
+  "momentum": 0.9,
+  "warmup_bias_lr": 0.0
+ }
+}
