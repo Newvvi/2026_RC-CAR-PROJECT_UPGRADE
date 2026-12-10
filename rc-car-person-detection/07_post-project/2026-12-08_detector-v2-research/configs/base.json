@@ -9,7 +9,7 @@
   "arch": "yolo26n",
   "act": "silu",
   "pretrained": true,
-  "cache": "ram"
+  "cache": false
  },
  "input": {
   "w": 320,
@@ -21,7 +21,7 @@
   "neg_ratio": 0.1,
   "samples_per_epoch": 0,
   "min_box_px": 2,
-  "workers": 2,
+  "workers": 1,
   "val_split": "v1_valid",
   "limit": 0
  },

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import gc
 import json
 import math
 import os
@@ -326,27 +327,114 @@ def main() -> None:
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--max-hours", type=float, default=0.0, help="pause (resumable) after this many hours")
     ap.add_argument("--set", action="append", default=[], help="override, e.g. --set train.epochs=1 --set data.limit=10")
+    ap.add_argument("--dry-run", action="store_true", help="print the resolved config / Ultralytics args and exit")
+    ap.add_argument("--fresh", action="store_true", help="unfinished run: delete its checkpoints/logs and start over "
+                    "(once: a marker makes later --fresh calls resume; delete <out>/.fresh_applied to reset again)")
     a = ap.parse_args()
-    cfg = load_config(a.config)
-    for kv in a.set:
-        k, v = kv.split("=", 1)
-        d = cfg
-        *path, leaf = k.split(".")
-        for p in path:
-            d = d.setdefault(p, {})
-        try:
-            d[leaf] = json.loads(v)
-        except json.JSONDecodeError:
-            d[leaf] = v
+    cfg = apply_overrides(load_config(a.config), a.set)
     root = a.data or Path(cfg["data"]["root"])
+    if a.dry_run:
+        print_resolved(cfg, a.out)
+        return
     if (a.out / "done.json").exists():
         print(f"{a.out}/done.json exists: nothing to do", flush=True)
         return
+    if a.fresh:
+        reset_run(a.out)
+    print_resolved(cfg, a.out)
+    try:
+        if cfg["backend"] == "yolo":
+            from .yolo_backend import train_yolo
+            train_yolo(cfg, root, a.out, a.device)
+        else:
+            train_rc(cfg, root, a.out, torch.device(a.device), a.max_hours)
+    finally:
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+
+# ---- CLI overrides / run management ---------------------------------------------------------------------------
+# Common mistakes mapped to the real key (the trainer reads yolo.cache and data.workers only).
+ALIASES = {"train.cache": "yolo.cache", "data.cache_ultralytics": "yolo.cache", "train.workers": "data.workers",
+           "yolo.workers": "data.workers"}
+OPTIONAL_KEYS = {"data.cache", "data.cache_dir"}      # read with .get() by train_rc, absent from base.json
+MODEL_SECTIONS = ("act", "backbone", "neck", "head")  # model.overrides.* (fields inside are checked by model_config)
+FRESH_MARK = ".fresh_applied"
+
+
+def _parse_value(v: str) -> Any:
+    try:
+        return json.loads(v)
+    except json.JSONDecodeError:
+        low = v.strip().lower()
+        return {"true": True, "false": False, "none": None, "null": None}.get(low, v)
+
+
+def apply_overrides(cfg: dict, sets: list[str]) -> dict:
+    """--set a.b=v.  Unknown keys are an error (a typo used to be silently added and ignored)."""
+    for kv in sets:
+        if "=" not in kv:
+            raise SystemExit(f"--set {kv!r}: expected key=value")
+        k, v = kv.split("=", 1)
+        k = k.strip()
+        if k in ALIASES:
+            print(f"--set {k} -> {ALIASES[k]}", flush=True)
+            k = ALIASES[k]
+        *path, leaf = k.split(".")
+        free = path[:2] == ["model", "overrides"]   # partial ModelConfig: keys may be absent from base.json
+        if free and (path[2:3] or [leaf])[0] not in MODEL_SECTIONS:
+            raise SystemExit(f"--set {kv!r}: model.overrides takes {MODEL_SECTIONS}, e.g. model.overrides.neck.channels=56")
+        d = cfg
+        for i, p in enumerate(path):
+            if free and i >= 2:
+                d.setdefault(p, {})
+            if not isinstance(d.get(p), dict):
+                raise SystemExit(f"--set {kv!r}: unknown config section {p!r}")
+            d = d[p]
+        if not free and leaf not in d and k not in OPTIONAL_KEYS:
+            raise SystemExit(f"--set {kv!r}: unknown key {k!r} (sections: {sorted(cfg)}; "
+                             f"cache -> yolo.cache, workers -> data.workers)")
+        d[leaf] = _parse_value(v)
+    return cfg
+
+
+def print_resolved(cfg: dict, out: Path) -> None:
+    """One greppable line with the memory-relevant settings, plus the full Ultralytics kwargs for YOLO runs."""
     if cfg["backend"] == "yolo":
-        from .yolo_backend import train_yolo
-        train_yolo(cfg, root, a.out, a.device)
+        from .yolo_backend import resource_args, yolo_train_args
+        mem = resource_args(cfg)
+        print(f"RESOLVED {cfg['name']}: backend yolo cache={mem['cache']} workers={mem['workers']} "
+              f"batch={cfg['train']['batch']} epochs={cfg['train']['epochs']}", flush=True)
+        print("  ultralytics fresh: " + json.dumps(yolo_train_args(cfg, out.resolve()), default=str), flush=True)
+        print("  ultralytics resume overrides: " + json.dumps(mem), flush=True)
     else:
-        train_rc(cfg, root, a.out, torch.device(a.device), a.max_hours)
+        d = cfg["data"]
+        print(f"RESOLVED {cfg['name']}: backend rc data.cache={d.get('cache', 'jpeg')} workers={d['workers']} "
+              f"batch={cfg['train']['batch']} epochs={cfg['train']['epochs']}", flush=True)
+
+
+def reset_run(out: Path) -> None:
+    """Delete an unfinished run's checkpoints/logs, once.  Never touches a finished run or a folder holding runs.
+
+    The marker makes --fresh one-shot: re-running the same command after a disconnect resumes instead of wiping the
+    progress made since the reset."""
+    if (out / "done.json").exists():
+        raise SystemExit(f"{out}: done.json exists, refusing to reset a finished run")
+    if (out / FRESH_MARK).exists():
+        print(f"--fresh: already applied to {out} ({FRESH_MARK} exists) -> resuming", flush=True)
+        return
+    if out.exists():
+        nested = next(out.rglob("done.json"), None)
+        if nested is not None:
+            raise SystemExit(f"{out} holds a finished run ({nested.parent}): --out must be one run folder")
+        for p in out.iterdir():
+            if p.name == "train.log":           # notebook appends to it; keep history
+                continue
+            shutil.rmtree(p) if p.is_dir() else p.unlink()
+    out.mkdir(parents=True, exist_ok=True)
+    (out / FRESH_MARK).write_text(time.strftime("%Y-%m-%d %H:%M:%S"), encoding="utf-8")
+    print(f"--fresh: cleared {out} (kept train.log)", flush=True)
 
 
 if __name__ == "__main__":

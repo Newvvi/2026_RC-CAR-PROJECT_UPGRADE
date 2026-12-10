@@ -8,6 +8,7 @@ evaluated with the same rc_car_v2-style letterbox evaluation as rc runs -> <out>
 """
 from __future__ import annotations
 
+import gc
 import json
 import random
 import time
@@ -68,7 +69,7 @@ def train_yolo(cfg: dict, root: Path, out: Path, device: str) -> dict:
 
     from .train import evaluate_onnx
 
-    y, t, A, d = cfg["yolo"], cfg["train"], cfg["aug"], cfg["data"]
+    y, t, d = cfg["yolo"], cfg["train"], cfg["data"]
     W, H = cfg["input"]["w"], cfg["input"]["h"]
     relu = y["act"] == "relu"
     out = out.resolve()
@@ -87,9 +88,14 @@ def train_yolo(cfg: dict, root: Path, out: Path, device: str) -> dict:
             return _relu_everywhere(m) if relu else m
 
     dev = 0 if device.startswith("cuda") else "cpu"
+    mem = resource_args(cfg)
     if last.exists() and _unfinished(out, t["epochs"]):
-        print(f"resuming Ultralytics run from {last}", flush=True)
-        YOLO(str(last)).train(resume=True, trainer=RcTrainer, device=dev)
+        # last.pt stores the old train_args (e.g. cache='ram', workers=2); Ultralytics only lets a whitelisted set of
+        # keys (cache, workers, device, ...) override them on resume, so pass ours explicitly.
+        print(f"resuming Ultralytics run from {last} with {mem}", flush=True)
+        model = YOLO(str(last))
+        model.train(resume=True, trainer=RcTrainer, device=dev, **mem)
+        _release(model)
     elif not last.exists():
         # fixed sampled training list with the same COCO mix as rc runs (absolute paths)
         items = epoch_items(tr, d["coco_ratio"], d["neg_ratio"], d["samples_per_epoch"], random.Random(t["seed"]))
@@ -105,24 +111,73 @@ def train_yolo(cfg: dict, root: Path, out: Path, device: str) -> dict:
         model_yaml = out / f"{y['arch']}_{y['act']}.yaml"           # file stem keeps the scale letter (yolo26n_...)
         YAML.save(model_yaml, md)
         model = YOLO(str(model_yaml))
-        hsv = A["hsv"]
-        model.train(trainer=RcTrainer, data=str(out / "data.yaml"), epochs=t["epochs"], imgsz=max(W, H), batch=t["batch"],
-                    device=dev, workers=d["workers"], project=str(out.parent), name=out.name, exist_ok=True,
-                    pretrained=f"{y['arch']}.pt" if y["pretrained"] else False, amp=bool(t["amp"]), cos_lr=True,
-                    warmup_epochs=t["warmup_epochs"], close_mosaic=A["close_mosaic"], mosaic=A["mosaic"],
-                    scale=0.5, translate=A["translate"], fliplr=A["flip"], hsv_h=hsv[0], hsv_s=hsv[1], hsv_v=hsv[2],
-                    seed=t["seed"], deterministic=False, plots=False, cache=y.get("cache", False), val=True,
-                    patience=0, verbose=True)
+        model.train(trainer=RcTrainer, device=dev, **yolo_train_args(cfg, out))
+        _release(model)
     best = out / "weights" / "best.pt"
+    if not best.exists():
+        raise SystemExit(f"{best} missing: training did not finish")
     yw, yh = -(-W // 32) * 32, -(-H // 32) * 32                       # YOLO needs multiples of 32 (320x240 -> 320x256)
     info = export_yolo_onnx(best, yw, yh, out / "model.onnx", relu, cfg["export"]["opset"])
-    m = evaluate_onnx(out / "model.onnx", root, va, workers=d["workers"])
+    m = evaluate_onnx(out / "model.onnx", root, va, workers=mem["workers"])
     done = {"name": cfg["name"], "backend": "yolo", "arch": y["arch"], "act": y["act"], "pretrained": y["pretrained"],
             "input": f"{yw}x{yh}", "epochs": t["epochs"], **{f"val_{k}": v for k, v in m.items()}, **info,
             "hours": round((time.time() - t_run) / 3600, 3)}
     (out / "done.json").write_text(json.dumps(done, indent=1), encoding="utf-8")
     print("DONE " + json.dumps({k: done[k] for k in ("name", "val_map50_95", "val_best_f1", "onnx")}), flush=True)
     return done
+
+
+def _cache_value(v: object) -> bool | str:
+    """JSON/--set cache value -> Ultralytics `cache`: False | "ram" | "disk".  "False"/"none"/""/0 -> False."""
+    if isinstance(v, str):
+        v = v.strip().lower()
+        if v in ("", "false", "none", "null", "0", "no", "off"):
+            return False
+        if v in ("true", "1", "yes", "on"):
+            return "ram"
+        if v not in ("ram", "disk"):
+            raise ValueError(f"yolo.cache must be false | ram | disk, got {v!r}")
+        return v
+    return "ram" if v else False
+
+
+def resource_args(cfg: dict) -> dict:
+    """Memory-relevant Ultralytics args.  Defaults (no key) = cache off, 1 worker (Colab 12.7 GB RAM)."""
+    return {"cache": _cache_value(cfg["yolo"].get("cache", False)), "workers": int(cfg["data"].get("workers", 1))}
+
+
+def yolo_train_args(cfg: dict, out: Path) -> dict:
+    """Ultralytics train() kwargs for a fresh run (without trainer/device)."""
+    y, t, A = cfg["yolo"], cfg["train"], cfg["aug"]
+    W, H = cfg["input"]["w"], cfg["input"]["h"]
+    hsv = A["hsv"]
+    return dict(data=str(out / "data.yaml"), epochs=t["epochs"], imgsz=max(W, H), batch=t["batch"],
+                project=str(out.parent), name=out.name, exist_ok=True,
+                pretrained=f"{y['arch']}.pt" if y["pretrained"] else False, amp=bool(t["amp"]), cos_lr=True,
+                warmup_epochs=t["warmup_epochs"], close_mosaic=A["close_mosaic"], mosaic=A["mosaic"],
+                scale=0.5, translate=A["translate"], fliplr=A["flip"], hsv_h=hsv[0], hsv_s=hsv[1], hsv_v=hsv[2],
+                seed=t["seed"], deterministic=False, plots=False, val=True, patience=0, verbose=True,
+                **resource_args(cfg))
+
+
+def _release(model: object) -> None:
+    """Drop the Ultralytics trainer (dataloaders, dataset buffers, EMA) before export/eval or the next run."""
+    tr = getattr(model, "trainer", None)
+    if tr is not None:
+        for name in ("train_loader", "test_loader"):
+            dl = getattr(tr, name, None)
+            if dl is not None and hasattr(dl, "close"):
+                try:
+                    dl.close()
+                except Exception:  # noqa: BLE001 - best-effort worker shutdown
+                    pass
+            setattr(tr, name, None)
+        for name in ("model", "ema", "optimizer", "validator"):
+            setattr(tr, name, None)
+        model.trainer = None
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
 
 
 def _unfinished(out: Path, epochs: int) -> bool:
