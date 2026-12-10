@@ -28,6 +28,10 @@ def run_pt(teacher: Path, paths: list[Path], imgsz: int, conf: float, device: st
     from ultralytics import YOLO
     m = YOLO(str(teacher))
     nc = len(m.names)
+    if not imgsz:                                   # default: the size the teacher was trained at (p1_yolo26n: 320)
+        v = m.overrides.get("imgsz", 640)
+        imgsz = int(max(v)) if isinstance(v, (list, tuple)) else int(v)
+    print(f"  teacher imgsz {imgsz}, classes {'[0] of ' + str(nc) if nc > 1 else 'single'}", flush=True)
     out = []
     for i in range(0, len(paths), batch):
         res = m.predict([str(p) for p in paths[i:i + batch]], imgsz=imgsz, conf=conf, iou=0.6, max_det=100,
@@ -67,7 +71,7 @@ def main() -> None:
     ap.add_argument("--teacher", type=Path, required=True)
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=None, help="default <data>/kd_labels.json")
-    ap.add_argument("--imgsz", type=int, default=640)
+    ap.add_argument("--imgsz", type=int, default=0, help=".pt teacher inference size; 0 = its training imgsz")
     ap.add_argument("--conf", type=float, default=0.1)
     ap.add_argument("--device", default="0")
     ap.add_argument("--batch", type=int, default=32)
