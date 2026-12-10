@@ -59,6 +59,8 @@
 
 **Phase 2b — 본학습**: B, D, C × 100 epoch를 Phase 2a에서 고른 레시피로 학습합니다. 약 14 CU(B 3.9 + D 5.1 + C 5.2)입니다.
 
+> **2026-12-10 결과**: Phase 2a에서 AdamW가 채택됐습니다(p2a_B_adamw 0.282, p1_B 대비 +0.072). 판정과 2b 준비 내용은 PHASE2A_REPORT.md에 있습니다.
+
 ## 4. 남은 확인 (0 CU, 로컬)
 - `runs/` 폴더(`log.jsonl`, `model.onnx`, `best.pt`)를 Drive에서 내려받아 다음을 확인합니다.
   1. 학습 곡선: 36 epoch에서 아직 오르는 중이었는지(덜 학습됐는지).
