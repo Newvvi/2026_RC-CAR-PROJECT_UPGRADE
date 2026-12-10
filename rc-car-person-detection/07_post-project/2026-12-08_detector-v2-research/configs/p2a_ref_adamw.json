@@ -1,0 +1,17 @@
+{
+ "base": "base.json",
+ "name": "p2a_ref_adamw",
+ "model": {
+  "preset": "v1_relu"
+ },
+ "input": {
+  "w": 320,
+  "h": 240
+ },
+ "train": {
+  "optimizer": "adamw",
+  "lr": 0.002,
+  "momentum": 0.9,
+  "warmup_bias_lr": 0.0
+ }
+}
