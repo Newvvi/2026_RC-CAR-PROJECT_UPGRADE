@@ -1,0 +1,9 @@
+device,pass,temp_c,throttled,new_throttle,model,input,provider,threads,infer_ms,p50_ms,p95_ms,fps,dets,ref_tp,ref_fp,ref_fn
+pi4,1,50.1,0x0,0,/home/h2au1/rc_bench_p2b/models/p2b_B_320x240_fp32.onnx,320x240,cpu,3,55.94,58.29,58.53,17.16,1.00,0,0,0
+pi4,1,51.1,0x0,0,/home/h2au1/rc_bench_p2b/models/p2b_C_384x288_fp32.onnx,384x288,cpu,3,58.14,60.73,61.22,16.47,1.00,0,0,0
+pi4,1,52.1,0x0,0,/home/h2au1/rc_bench_p2b/models/p2b_D_384x288_fp32.onnx,384x288,cpu,3,56.86,59.52,59.78,16.80,0.00,0,0,0
+pi4,1,51.6,0x0,0,/home/h2au1/rc_bench_p2b/models/s1_hn2_320x240_fp32.onnx,320x240,cpu,3,71.86,74.22,75.25,13.47,0.00,0,0,0
+pi4,2,51.1,0x0,0,/home/h2au1/rc_bench_p2b/models/p2b_B_320x240_fp32.onnx,320x240,cpu,3,55.65,58.03,58.50,17.23,1.00,0,0,0
+pi4,2,52.1,0x0,0,/home/h2au1/rc_bench_p2b/models/p2b_C_384x288_fp32.onnx,384x288,cpu,3,56.38,58.88,59.56,16.98,1.00,0,0,0
+pi4,2,52.1,0x0,0,/home/h2au1/rc_bench_p2b/models/p2b_D_384x288_fp32.onnx,384x288,cpu,3,58.29,60.99,61.37,16.40,0.00,0,0,0
+pi4,2,52.1,0x0,0,/home/h2au1/rc_bench_p2b/models/s1_hn2_320x240_fp32.onnx,320x240,cpu,3,72.83,75.07,78.07,13.32,0.00,0,0,0

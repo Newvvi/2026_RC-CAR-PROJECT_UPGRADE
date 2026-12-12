@@ -1,0 +1,9 @@
+device: Raspberry Pi 4 Model B Rev 1.5
+kernel: Linux 6.18.34+rpt-rpi-v8 aarch64
+os: Debian GNU/Linux 13 (trixie)
+governor: ondemand
+max_freq_khz: 1800000
+onnxruntime(python): 1.27.0
+protocol: rc_bench --threads 3 --iters 40 --warmup 5, 2 passes, cooldown 20s
+start: 2026-12-12T10:43:05+09:00 temp 47.7 C throttled 0x0 (baseline; reboot first if it is not 0x0)
+end: 2026-12-12T10:45:53+09:00 temp 52.1 C throttled 0x0

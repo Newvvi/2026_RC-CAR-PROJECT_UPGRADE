@@ -10,9 +10,9 @@ Raspberry Pi 4에서 **p50 ≤ 70 ms**로 도는 자체 설계 사람 검출기 
 | Phase 1 스크리닝 (36 ep) | ✅ | 후보 B·D·C, YOLO와 큰 격차 → 원인은 옵티마이저 | PHASE1_REPORT.md |
 | Phase 2a 옵티마이저 점검 | ✅ | AdamW로 +0.072, **차 모델을 E1·E2dev·E3 모두에서 넘음** | PHASE2A_REPORT.md |
 | E3 KPI 확정 | ✅ | mAP ≥ 0.25, 상반신·잘림 ≥ 0.45, 실내 ≥ 0.52 | PHASE2A_REPORT.md §6 |
-| Phase 2b 본학습 (100 ep) | ✅ 학습 완료 · ⏳ 로컬 평가 | C 0.328 · D 0.325 · B 0.308 (Colab 640). 100 ep 이득 +0.026, 과적합 없음 | PHASE2B_REPORT.md |
-| Phase 3 KD + seed 2 | ▶ 다음 | C·D × seed 2(D는 E2dev·E3 확인 뒤 확정), 교사 p1_yolo26n, 약 25~28 CU | PHASE2B_REPORT.md §5 |
-| Pi 4 / Pi 5 최종 벤치·배포 | 🔧 도구·가이드 준비 | `tools/pi_bench.sh` | PI_DEPLOY_GUIDE.md |
+| Phase 2b 본학습 (100 ep) | ✅ | 공식 E1 C 0.323(KPI 첫 충족) · D 0.318 · B 0.301, 차 모델보다 E3 +0.08~0.10. 100 ep 유지, 과적합 없음 | PHASE2B_REPORT.md |
+| Phase 3 KD + seed 2 | ▶ 다음 | C·B × seed 2. D는 근접 하한선 미달(E3 0.702)로 제외(12-12 사용자 결정). 교사 p1_yolo26n, 약 24 CU | PHASE2B_REPORT.md §5 |
+| Pi 4 / Pi 5 최종 벤치·배포 | 🔧 2b ONNX 실측 완료 | Pi 4 실측 B 58.2 · C 59.8 · D 60.3 ms(S1_HN2 74.6). 최종 후보는 Phase 3 뒤 | PI_DEPLOY_GUIDE.md, PHASE2B_REPORT.md §4-2 |
 
 ## 문서
 
