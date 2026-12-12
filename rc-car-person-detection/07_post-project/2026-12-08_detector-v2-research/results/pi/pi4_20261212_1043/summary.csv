@@ -1,0 +1,5 @@
+model,input,passes,p50_ms,p50_pm,p95_ms,fps,throttle_ok
+/home/h2au1/rc_bench_p2b/models/p2b_B_320x240_fp32.onnx,320x240,2,58.2,0.1,58.5,17.2,yes
+/home/h2au1/rc_bench_p2b/models/p2b_C_384x288_fp32.onnx,384x288,2,59.8,0.9,60.4,16.7,yes
+/home/h2au1/rc_bench_p2b/models/p2b_D_384x288_fp32.onnx,384x288,2,60.3,0.7,60.6,16.6,yes
+/home/h2au1/rc_bench_p2b/models/s1_hn2_320x240_fp32.onnx,320x240,2,74.6,0.4,76.7,13.4,yes
