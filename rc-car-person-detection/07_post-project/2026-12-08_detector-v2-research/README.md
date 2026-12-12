@@ -2,7 +2,7 @@
 
 Raspberry Pi 4에서 **p50 ≤ 70 ms**로 도는 자체 설계 사람 검출기 rc_detector v2를 만드는 연구입니다. 목표는 차 배포 모델 S1_HN2(75.3 ms)를 대체하는 것입니다. YOLO는 비교군과 KD 교사로만 씁니다(RESEARCH_SPEC §0).
 
-## 현재 상태 (2026-12-10)
+## 현재 상태 (2026-12-12)
 
 | 단계 | 상태 | 핵심 결과 | 문서 |
 |---|---|---|---|
@@ -10,8 +10,8 @@ Raspberry Pi 4에서 **p50 ≤ 70 ms**로 도는 자체 설계 사람 검출기 
 | Phase 1 스크리닝 (36 ep) | ✅ | 후보 B·D·C, YOLO와 큰 격차 → 원인은 옵티마이저 | PHASE1_REPORT.md |
 | Phase 2a 옵티마이저 점검 | ✅ | AdamW로 +0.072, **차 모델을 E1·E2dev·E3 모두에서 넘음** | PHASE2A_REPORT.md |
 | E3 KPI 확정 | ✅ | mAP ≥ 0.25, 상반신·잘림 ≥ 0.45, 실내 ≥ 0.52 | PHASE2A_REPORT.md §6 |
-| Phase 2b 본학습 (100 ep) | ⏳ Colab 실행 중 | B·D·C, AdamW | PHASE2A_REPORT.md §3 |
-| Phase 3 KD + seed 2 | 🔧 준비 완료 | 교사 p1_yolo26n, `p3_kd_*` 설정, 스모크 통과 | FINAL_REPORT.md §7 |
+| Phase 2b 본학습 (100 ep) | ✅ 학습 완료 · ⏳ 로컬 평가 | C 0.328 · D 0.325 · B 0.308 (Colab 640). 100 ep 이득 +0.026, 과적합 없음 | PHASE2B_REPORT.md |
+| Phase 3 KD + seed 2 | ▶ 다음 | C·D × seed 2(D는 E2dev·E3 확인 뒤 확정), 교사 p1_yolo26n, 약 25~28 CU | PHASE2B_REPORT.md §5 |
 | Pi 4 / Pi 5 최종 벤치·배포 | 🔧 도구·가이드 준비 | `tools/pi_bench.sh` | PI_DEPLOY_GUIDE.md |
 
 ## 문서
@@ -24,6 +24,7 @@ Raspberry Pi 4에서 **p50 ≤ 70 ms**로 도는 자체 설계 사람 검출기 
 | [TRAINING_GUIDE.md](TRAINING_GUIDE.md) | Colab 학습 방법 |
 | [PHASE1_REPORT.md](PHASE1_REPORT.md) | Phase 1 결과와 판정 |
 | [PHASE2A_REPORT.md](PHASE2A_REPORT.md) | Phase 2a, 로컬 평가(CI), 학습 곡선, E3 KPI, 2b 판정 규칙 |
+| [PHASE2B_REPORT.md](PHASE2B_REPORT.md) | Phase 2b 결과, 규칙 적용(Phase 3 후보), CU 실측·재추정, Phase 3 설정 |
 | [PI_DEPLOY_GUIDE.md](PI_DEPLOY_GUIDE.md) | Pi 4/5 벤치마크 절차, rc_car_v2 등록·롤백 |
 | [FINAL_REPORT.md](FINAL_REPORT.md) | 최종 보고서 초안. 2b·3·Pi 표는 빈칸으로 두고 결과가 나오면 채움 |
 
