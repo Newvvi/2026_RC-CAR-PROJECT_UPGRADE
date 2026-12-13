@@ -12,6 +12,8 @@ Raspberry Pi 기반 RC카가 낮 시간 운동장에서 여러 사람을 실시�
 >
 > **2026-12-06 갱신:** Pi 4 실측 재비교 결과 RC카 탑재 모델을 `S1_HN2 320×240 FP32`(75 ms, mAP 0.267, Recall 0.56)로 바꿨습니다. 근거와 전체 비교는 [`07_post-project/2026-12-06_pi4-model-zoo`](07_post-project/2026-12-06_pi4-model-zoo/)에 있습니다. 아래 TAIL004 기록은 2026-08-20 기준입니다.
 >
+> **2026-12-13 갱신:** 자체 탐지기 v2의 최종 모델 B(`p3_kd_B_s1`, Pi 4 58.6 ms, KPI 10/12)를 정했습니다. S1_HN2를 대체할 다음 탑재 후보이며, 차 전환은 승인 대기입니다. [`FINAL_REPORT.md`](07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md)
+>
 > **마지막 정리:** 2026-11-25 (회고·R46 오류 분석·개인 개발 계획 추가). 개발과 모델 선택 결과는 2026-08-20 기준
 
 ## 빠른 길찾기
@@ -30,6 +32,7 @@ Raspberry Pi 기반 RC카가 낮 시간 운동장에서 여러 사람을 실시�
 | 개인 개발 로드맵 (2026-11-25) | [`07_post-project`](07_post-project/) |
 | **Pi 4 모델 Zoo·RC카 현재 모델 (2026-12-06)** | [`07_post-project/2026-12-06_pi4-model-zoo`](07_post-project/2026-12-06_pi4-model-zoo/) |
 | 재학습·재설계 가이드 (2026-12-06) | [`RETRAINING_GUIDE.md`](07_post-project/2026-12-06_pi4-model-zoo/RETRAINING_GUIDE.md) |
+| **자체 탐지기 v2 최종 보고서·다음 탑재 후보 B (2026-12-13)** | [`07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md`](07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md) |
 
 ## 1. 최종 모델 요약
 

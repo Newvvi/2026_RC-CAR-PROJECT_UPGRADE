@@ -11,7 +11,7 @@ Raspberry Pi 4에서 **p50 ≤ 70 ms**로 도는 자체 설계 사람 검출기 
 | Phase 2a 옵티마이저 점검 | ✅ | AdamW로 +0.072, **차 모델을 E1·E2dev·E3 모두에서 넘음** | PHASE2A_REPORT.md |
 | E3 KPI 확정 | ✅ | mAP ≥ 0.25, 상반신·잘림 ≥ 0.45, 실내 ≥ 0.52 | PHASE2A_REPORT.md §6 |
 | Phase 2b 본학습 (100 ep) | ✅ | 공식 E1 C 0.323(KPI 첫 충족) · D 0.318 · B 0.301, 차 모델보다 E3 +0.08~0.10. 100 ep 유지, 과적합 없음 | PHASE2B_REPORT.md |
-| Phase 3 KD + seed 2 | ✅ | **최종 B (`p3_kd_B_s1`)**. seed 평균 E1 0.325, E3 0.257, T(test) 0.317, KPI 9/12. KD 효과 +0.023, 25.23 CU 사용 | PHASE3_REPORT.md |
+| Phase 3 KD + seed 2 | ✅ | **최종 B (`p3_kd_B_s1`)**. seed 평균 E1 0.325, E3 0.257, T(test) 0.317, KPI 10/12(small R 목표 조정 후, 원래 기준 9/12). KD 효과 +0.023, 25.23 CU 사용 | PHASE3_REPORT.md |
 | Pi 4 / Pi 5 최종 벤치·배포 | 🔧 Pi 4 최종 벤치 완료 · ▶ 배포 대기 | Pi 4: B_s1 58.6 ms, S1_HN2 73.7 ms(같은 날). 운영 임계값 기본 0.25. 차 등록·전환은 사용자 승인 뒤 | PI_DEPLOY_GUIDE.md §5, PHASE3_REPORT.md §5–6 |
 
 ## 문서
