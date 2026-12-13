@@ -89,6 +89,15 @@
         "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.30, "nms": 0.5, "max_det": 100 },
         "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
       },
+      "rc_v2_B_320": {
+        "// note": "detector v2 final model B (p3_kd_B_s1, Phase 3 KD): Pi4 58.6 ms / 17.1 FPS, E1 mAP50:95 0.325, E3 0.259, T 0.318. Registered 2026-12-13, NOT active yet: confirm conf on the live car first (fallback 0.30). See 07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md",
+        "path": "../../rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/models/rc_v2_B_320x240_fp32.onnx",
+        "sha256": "035453c6e1a08c9d7972ce96935986f78929844ffbdd00868418100d0b0c290d",
+        "input": { "width": 320, "height": 240, "from_model": true },
+        "preprocess": { "letterbox": true, "pad": 114, "color": "rgb", "interpolation": "linear" },
+        "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.25, "nms": 0.5, "max_det": 100 },
+        "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
+      },
       "s1_320": {
         "// note": "S1 before hard-negative fine-tune: same speed, higher precision (0.71) / lower recall (0.53)",
         "path": "../../rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/models/s1_320x240_fp32.onnx",

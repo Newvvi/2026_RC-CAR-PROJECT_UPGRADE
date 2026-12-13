@@ -157,6 +157,58 @@
         "small_recall": 0.3095,
         "tiny_recall": 0.0544
       }
+    },
+    {
+      "rank": 6,
+      "role": "rc_car_v2_candidate",
+      "note": "rc_detector v2 final model (detector-v2 Phase 3: B = d_n, KD, seed 1). Registered 2026-12-13, NOT active yet: s1_hn2_320 stays the car default until the live-car check. See 2026-12-08_detector-v2-research/FINAL_REPORT.md",
+      "file": "models/rc_v2_B_320x240_fp32.onnx",
+      "sha256": "035453c6e1a08c9d7972ce96935986f78929844ffbdd00868418100d0b0c290d",
+      "input": [
+        320,
+        240
+      ],
+      "strides": [
+        8,
+        16,
+        32
+      ],
+      "expected_n": 1580,
+      "foot_err_median": 0.0281,
+      "architecture": "rc_detector v2 preset d_n (P3-P5, ReLU), 1,722,712 params, opset 17; same I/O contract as above",
+      "train_run": "p3_kd_B_s1",
+      "epoch": 100,
+      "checkpoint_local": "MyDrive/rc_v2/runs/p3_kd_B_s1/best.pt (not in git)",
+      "pi4_p50_ms": 58.6,
+      "pi4_fps": 17.1,
+      "latency_note": "2026-12-13 rc_bench, 3 threads, 2 passes x 40 iters, governor ondemand, no throttling (2026-12-08_detector-v2-research/results/pi/pi4_20261213_0934)",
+      "eval_v2": {
+        "tool": "2026-12-08_detector-v2-research/tools/eval_v2.py (cv2 letterbox like rc_car_v2, conf 0.05, NMS 0.5, best-F1 operating point, group bootstrap); NOT comparable with the 'valid' numbers of the older entries",
+        "e1_v1_grouped_valid_1531": {
+          "map50_95": 0.3252,
+          "ap75": 0.3051,
+          "best_f1": 0.6479,
+          "best_f1_threshold": 0.2588,
+          "recall_at_p075": 0.5689,
+          "small_recall": 0.3375,
+          "closeup_recall": 0.9224
+        },
+        "e3_coco_val_person": {
+          "map50_95": 0.2586,
+          "closeup_recall": 0.9261,
+          "upper_trunc_recall": 0.4724,
+          "indoor_recall": 0.554,
+          "foot_err_median": 0.0281
+        },
+        "t_v1_grouped_test_once": {
+          "map50_95": 0.318,
+          "best_f1": 0.6467
+        },
+        "e2final_clean509_once": {
+          "map50_95": 0.2789,
+          "best_f1": 0.6008
+        }
+      }
     }
   ],
   "checkpoint_root": "local archive 'deeplearning/' (not in git; see RETRAINING_GUIDE.md section 5)"
