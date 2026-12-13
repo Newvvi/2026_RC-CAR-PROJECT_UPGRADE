@@ -259,7 +259,11 @@ void captureLoopBody(const std::shared_ptr<CameraService::Shared>& s) {
             continue;
         }
         std::string why;
+        // libcamera / GStreamer start their own threads while the source opens, and those inherit the caller's
+        // class: open as OTHER so only rc-cap itself runs FIFO (ARCHITECTURE_V3 §4.1, library threads OTHER).
+        rt::setSched(rt::Sched::Other);
         OpenResult src = openSource(cfg, why);
+        rt::setSched(rt::Sched::Fifo, rt::runtimeConfig().rt.capture);   // stays OTHER where not allowed
         if (!src.cap) {
             s->health.set(DeviceStatus::Absent, why);
             backoff.fail();
