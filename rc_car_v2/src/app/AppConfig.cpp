@@ -3,6 +3,7 @@
 #include "core/Json.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -37,7 +38,7 @@ std::vector<cv::Point2f> points(const Json& arr, std::vector<cv::Point2f> def) {
     return out;
 }
 
-ai::ModelSpec parseModel(const std::string& name, const Json& m, const std::string& base) {
+ai::ModelSpec parseModel(const std::string& name, const Json& m, const std::string& base, float defThrLow) {
     ai::ModelSpec s;
     s.name = name;
     s.path = resolve(base, m["path"].str());
@@ -59,6 +60,15 @@ ai::ModelSpec parseModel(const std::string& name, const Json& m, const std::stri
     s.confThreshold = static_cast<float>(post["conf"].num(s.confThreshold));
     s.nmsIou = static_cast<float>(post["nms"].num(s.nmsIou));
     s.maxDetections = post["max_det"].integer(s.maxDetections);
+    // V3: two thresholds (ByteTrack), model card, output contract
+    s.opThr = static_cast<float>(post["op_thr"].num(s.opThr));
+    s.thrLow = static_cast<float>(post["thr_low"].num(defThrLow));
+    s.cardPath = resolve(base, m["card"].str());
+    s.expectedN = m["expected_n"].integer(s.expectedN);
+    if (m["strides"].isArray()) {
+        s.strides.clear();
+        for (const auto& x : m["strides"].items()) s.strides.push_back(x.integer());
+    }
     const Json& rt = m["runtime"];
     s.intraThreads = rt["intra_threads"].integer(s.intraThreads);
     s.interThreads = rt["inter_threads"].integer(s.interThreads);
@@ -161,9 +171,10 @@ bool loadAppConfig(const std::string& path, AppConfig& c, std::string& error) {
     const Json& a = j["ai"];
     c.ai.enabled = a["enabled"].boolean(c.ai.enabled);
     c.ai.retryMs = a["retry_ms"].integer(c.ai.retryMs);
+    const float thrLow = static_cast<float>(a["thr_low"].num(0.10));
     c.models.clear();
     for (const auto& kv : a["models"].members())
-        if (kv.second.isObject()) c.models[kv.first] = parseModel(kv.first, kv.second, base);
+        if (kv.second.isObject()) c.models[kv.first] = parseModel(kv.first, kv.second, base, thrLow);
     c.activeModel = a["active_model"].str();
     if (!c.activeModel.empty() && c.models.count(c.activeModel)) c.ai.model = c.models[c.activeModel];
     else if (!c.models.empty()) {
@@ -193,6 +204,112 @@ bool loadAppConfig(const std::string& path, AppConfig& c, std::string& error) {
     c.ui.maximized = ui["maximized"].boolean(c.ui.maximized);
     c.ui.latchDrive = ui["drive_mode"].str() != "hold";
     c.ui.idleStopS = ui["idle_stop_s"].num(c.ui.idleStopS);
+
+    // ---- V3 (ARCHITECTURE_V3 appendix A)
+    const Json& rtj = j["runtime"];
+    c.runtime.pin = rtj["pin"].boolean(c.runtime.pin);
+    c.runtime.ioCore = rtj["io_core"].integer(c.runtime.ioCore);
+    c.runtime.aiCore = rtj["ai_core"].integer(c.runtime.aiCore);
+    if (rtj["ort_worker_cores"].isArray()) {
+        c.runtime.ortWorkerCores.clear();
+        for (const auto& x : rtj["ort_worker_cores"].items()) c.runtime.ortWorkerCores.push_back(x.integer(-1));
+    }
+    const Json& prio = rtj["rt"];
+    c.runtime.rt.watchdog = prio["watchdog"].integer(c.runtime.rt.watchdog);
+    c.runtime.rt.drive = prio["drive"].integer(c.runtime.rt.drive);
+    c.runtime.rt.pfc = prio["pfc"].integer(c.runtime.rt.pfc);
+    c.runtime.rt.imu = prio["imu"].integer(c.runtime.rt.imu);
+    c.runtime.rt.capture = prio["capture"].integer(c.runtime.rt.capture);
+
+    const std::string format = cam["format"].str(c.camera.bgrDirect ? "BGR" : "NV12");
+    c.camera.bgrDirect = format == "BGR" || format == "bgr";
+    c.poolSlots = cam["pool_slots"].integer(c.poolSlots);
+    const double fx = cam["fx_px"].num(0.0);   // at 448 px width; 0 = default
+    if (fx > 0.0) c.pfc.fxAt448 = static_cast<float>(fx);
+
+    c.ai.fastPath = a["fast_path"].boolean(c.ai.fastPath);
+    c.ai.asyncLoad = a["async_load"].boolean(c.ai.asyncLoad);
+    c.ai.warmupRuns = a["warmup_runs"].integer(c.ai.warmupRuns);
+    const Json& roi = a["roi"];
+    c.ai.roi.enabled = roi["mode"].str(c.ai.roi.enabled ? "on" : "off") != "off";
+    if (roi["pattern"].isArray()) {
+        c.ai.roi.pattern.clear();
+        for (const auto& x : roi["pattern"].items()) c.ai.roi.pattern.push_back(x.integer() != 0 ? 1 : 0);
+    }
+    c.ai.roi.maxFullGapMs = roi["max_full_gap_ms"].integer(c.ai.roi.maxFullGapMs);
+    c.ai.roi.focusTimeoutMs = roi["focus_timeout_ms"].integer(c.ai.roi.focusTimeoutMs);
+    c.ai.roi.margin = static_cast<float>(roi["margin"].num(c.ai.roi.margin));
+    c.ai.roi.maxCoverage = static_cast<float>(roi["max_coverage"].num(c.ai.roi.maxCoverage));
+
+    c.imu.yawRateSign = im["yaw_rate_sign"].num(c.imu.yawRateSign) < 0.0 ? -1.0 : 1.0;
+    c.imu.forwardAxis = im["forward_axis"].str(c.imu.forwardAxis);
+
+    auto& p = c.pfc;
+    const Json& tr = j["tracker"];
+    p.tracker.nInit = tr["n_init"].integer(p.tracker.nInit);
+    p.tracker.maxAgeMs = tr["max_age_ms"].integer(p.tracker.maxAgeMs);
+    p.tracker.matchIou = static_cast<float>(tr["iou_high"].num(p.tracker.matchIou));
+    p.tracker.lowIou = static_cast<float>(tr["iou_low"].num(p.tracker.lowIou));
+    p.tracker.newTrackMargin = static_cast<float>(tr["new_track_margin"].num(p.tracker.newTrackMargin));
+    p.tracker.freshMs = tr["control_fresh_ms"].integer(p.tracker.freshMs);
+    p.tracker.smallBoxPx = static_cast<float>(tr["small_box_px"].num(p.tracker.smallBoxPx));
+    p.tracker.noise.stdPosProcess = tr["kalman_pos_process"].num(p.tracker.noise.stdPosProcess);
+    p.footSigmaK = tr["foot_sigma_k"].num(p.footSigmaK);
+
+    const Json& fu = j["fusion"];
+    c.imu.pollHz = fu["imu_rate_hz"].integer(c.imu.pollHz);
+    c.imu.forwardAxis = fu["lia_axis"].str(c.imu.forwardAxis);
+    p.ego.deadbandPct = fu["speed_model"]["deadband_pct"].num(v.speedMin);
+    p.ego.mpsPerPct = fu["speed_model"]["mps_per_pct"].num(p.ego.mpsPerPct);
+    p.ego.zuptHoldMs = fu["zupt"]["cmd_zero_ms"].integer(p.ego.zuptHoldMs);
+    p.ego.zuptGyroDps = fu["zupt"]["gyro_dps"].num(p.ego.zuptGyroDps);
+    p.ego.gpsMinSpeed = fu["gps_speed_min_mps"].num(p.ego.gpsMinSpeed);
+
+    const Json& ct = j["control"];
+    p.enabled = ct["enabled"].boolean(p.enabled);
+    p.rateHz = ct["rate_hz"].integer(p.rateHz);
+    if (!parsePolicyName(ct["default_policy"].str("MANUAL"), p.startPolicy)) p.startPolicy = fusion::PolicyMode::Manual;
+    p.policy.uncalibratedCapPct = ct["uncalibrated_cap_pct"].num(p.policy.uncalibratedCapPct);
+    p.heartbeatTimeoutMs = ct["heartbeat_ms"].integer(p.heartbeatTimeoutMs);
+    const Json& fo = ct["follow"];
+    p.gap.followDist = fo["distance_m"].num(p.gap.followDist);
+    p.gap.stopDist = fo["stop_distance_m"].num(p.gap.stopDist);
+    p.gap.capPct = fo["max_speed_pct"].num(p.gap.capPct);
+    p.gap.kp = fo["kp"].num(p.gap.kp);
+    p.gap.kd = fo["kd"].num(p.gap.kd);
+    p.gap.ki = fo["ki"].num(p.gap.ki);
+    p.gap.accelPctPerS = fo["accel_pct_per_s"].num(p.gap.accelPctPerS);
+    p.policy.targetLostMs = fo["lost_timeout_ms"].num(p.policy.targetLostMs);
+    p.policy.perceptionStaleMs = fo["perception_stale_ms"].num(p.policy.perceptionStaleMs);
+    p.waitDecelPctPerS = fo["wait_decel_pct_per_s"].num(p.waitDecelPctPerS);
+    p.deadmanLeaseMs = fo["deadman_lease_ms"].integer(p.deadmanLeaseMs);
+    p.lockHalfWidth = static_cast<float>(fo["lock_half_width_m"].num(p.lockHalfWidth));
+    p.lockMaxRange = static_cast<float>(fo["lock_max_range_m"].num(p.lockMaxRange));
+    const Json& ae = ct["aeb"];
+    p.aeb.corridorHalfWidth = static_cast<float>(ae["corridor_half_width_m"].num(p.aeb.corridorHalfWidth));
+    p.aeb.corridorLength = static_cast<float>(ae["max_range_m"].num(p.aeb.corridorLength));
+    p.aeb.ttcMin = static_cast<float>(ae["ttc_s"].num(p.aeb.ttcMin));
+    p.aeb.decel = static_cast<float>(ae["decel_mps2"].num(p.aeb.decel));
+    p.aeb.reactionS = static_cast<float>(ae["t_react_s"].num(p.aeb.reactionS));
+    p.aeb.margin = static_cast<float>(ae["margin_m"].num(p.aeb.margin));
+    p.aeb.releaseClearS = static_cast<float>(ae["clear_s"].num(p.aeb.releaseClearS));
+    p.aeb.closingMin = static_cast<float>(ae["closing_min_mps"].num(p.aeb.closingMin));
+    p.aeb.fastRange = static_cast<float>(ae["fast_range_m"].num(p.aeb.fastRange));
+    const Json& sr = ct["steer"];
+    p.pursuit.wheelbase = sr["wheelbase_m"].num(p.pursuit.wheelbase);
+    p.pursuit.gainDegPerRad = sr["gain_deg_per_rad"].num(p.pursuit.gainDegPerRad);
+    p.pursuit.slewDegPerS = sr["slew_deg_per_s"].num(p.pursuit.slewDegPerS);
+    p.pursuit.minDist = sr["min_dist_m"].num(p.pursuit.minDist);
+
+    const Json& tl = j["telemetry"];
+    c.telemetry.csvHz = tl["csv_hz"].integer(c.telemetry.csvHz);
+    c.telemetry.dir = tl["dir"].str(c.telemetry.dir);
+    c.telemetry.csv = tl["csv"].boolean(c.telemetry.csv);
+    c.telemetry.recordVideo = tl["record_video"].boolean(c.telemetry.recordVideo);
+    c.telemetry.video.bitrate = tl["video_bitrate"].integer(c.telemetry.video.bitrate);
+    c.telemetry.video.encoder = tl["video_encoder"].str(c.telemetry.video.encoder);
+    const int rotateMb = tl["rotate_mb"].integer(50);
+    c.telemetry.rotateBytes = static_cast<std::size_t>(std::max(1, rotateMb)) << 20;
     return true;
 }
 
@@ -273,7 +390,150 @@ std::vector<std::string> sanitizeConfig(AppConfig& c) {
         clampInt(m->inputWidth, 16, 4096, 448, "ai.input.width");
         clampInt(m->inputHeight, 16, 4096, 336, "ai.input.height");
     }
+
+    // ---- V3
+    auto inRange = [&](double& x, double lo, double hi, double def, const char* name) {
+        if (std::isfinite(x) && x >= lo && x <= hi) return;
+        w.push_back(std::string(name) + " out of range -> " + std::to_string(def));
+        x = def;
+    };
+    auto inRangeF = [&](float& x, double lo, double hi, double def, const char* name) {
+        double d = x;
+        inRange(d, lo, hi, def, name);
+        x = static_cast<float>(d);
+    };
+    auto& p = c.pfc;
+    clampInt(c.poolSlots, 3, 16, 6, "camera.pool_slots");
+    clampInt(c.ai.warmupRuns, 0, 20, 2, "ai.warmup_runs");
+    clampInt(c.ai.roi.maxFullGapMs, 0, 2000, 150, "ai.roi.max_full_gap_ms");
+    clampInt(c.ai.roi.focusTimeoutMs, 0, 5000, 300, "ai.roi.focus_timeout_ms");
+    inRangeF(c.ai.roi.margin, 0.0, 2.0, 0.35, "ai.roi.margin");
+    inRangeF(c.ai.roi.maxCoverage, 0.05, 1.0, 0.8, "ai.roi.max_coverage");
+    if (c.ai.roi.enabled && c.camera.width == 448 && c.camera.height == 336) {   // D4: 640x480 only with ROI
+        c.camera.width = 640;
+        c.camera.height = 480;
+        w.push_back("ai.roi on: camera 448x336 -> 640x480");
+    }
+    clampInt(p.rateHz, 10, 200, 50, "control.rate_hz");
+    clampInt(p.heartbeatTimeoutMs, 60, 2000, 250, "control.heartbeat_ms");
+    clampInt(p.deadmanLeaseMs, 100, 2000, 400, "control.follow.deadman_lease_ms");
+    if (p.startPolicy == fusion::PolicyMode::PersonFollow) {
+        p.startPolicy = fusion::PolicyMode::Manual;
+        w.push_back("control.default_policy: PERSON_FOLLOW is never a start mode -> MANUAL");
+    }
+    inRangeF(p.fxAt448, 50.0, 2000.0, 227.5, "camera.fx_px");
+    clampInt(p.tracker.nInit, 1, 10, 2, "tracker.n_init");
+    clampInt(p.tracker.maxAgeMs, 100, 5000, 700, "tracker.max_age_ms");
+    clampInt(p.tracker.freshMs, 50, 2000, 300, "tracker.control_fresh_ms");
+    inRangeF(p.tracker.matchIou, 0.01, 0.99, 0.2, "tracker.iou_high");
+    inRangeF(p.tracker.lowIou, 0.01, 0.99, 0.5, "tracker.iou_low");
+    inRangeF(p.tracker.newTrackMargin, 0.0, 0.5, 0.05, "tracker.new_track_margin");
+    inRangeF(p.tracker.smallBoxPx, 0.0, 500.0, 40.0, "tracker.small_box_px");
+    inRange(p.tracker.noise.stdPosProcess, 0.001, 0.2, 1.0 / 40.0, "tracker.kalman_pos_process");
+    inRange(p.footSigmaK, 0.1, 10.0, 1.4826, "tracker.foot_sigma_k");
+    inRange(p.ego.deadbandPct, 0.0, 100.0, v.speedMin, "fusion.speed_model.deadband_pct");
+    inRange(p.ego.mpsPerPct, 0.0, 1.0, 0.0, "fusion.speed_model.mps_per_pct");
+    clampInt(p.ego.zuptHoldMs, 50, 5000, 300, "fusion.zupt.cmd_zero_ms");
+    inRange(p.ego.zuptGyroDps, 0.0, 90.0, 2.0, "fusion.zupt.gyro_dps");
+    inRange(p.ego.gpsMinSpeed, 0.0, 10.0, 0.5, "fusion.gps_speed_min_mps");
+    inRange(p.gap.stopDist, 0.2, 10.0, 0.8, "control.follow.stop_distance_m");
+    inRange(p.gap.followDist, 0.3, 20.0, 1.5, "control.follow.distance_m");
+    if (p.gap.followDist < p.gap.stopDist + 0.1) {
+        p.gap.followDist = p.gap.stopDist + 0.7;
+        w.push_back("control.follow.distance_m <= stop_distance_m -> " + std::to_string(p.gap.followDist));
+    }
+    inRange(p.gap.capPct, 0.0, 100.0, 35.0, "control.follow.max_speed_pct");
+    p.gap.capPct = std::min(p.gap.capPct, v.speedMax);
+    inRange(p.gap.kp, 0.0, 200.0, 20.0, "control.follow.kp");
+    inRange(p.gap.kd, 0.0, 200.0, 8.0, "control.follow.kd");
+    inRange(p.gap.ki, 0.0, 50.0, 0.0, "control.follow.ki");
+    inRange(p.gap.accelPctPerS, 1.0, 500.0, 40.0, "control.follow.accel_pct_per_s");
+    p.gap.minPct = std::min(p.ego.deadbandPct, p.gap.capPct);
+    inRange(p.policy.targetLostMs, 100.0, 5000.0, 500.0, "control.follow.lost_timeout_ms");
+    inRange(p.policy.perceptionStaleMs, 50.0, 2000.0, 300.0, "control.follow.perception_stale_ms");
+    if (!std::isfinite(p.policy.uncalibratedCapPct)) p.policy.uncalibratedCapPct = 30.0;
+    p.policy.uncalibratedCapPct = std::min(p.policy.uncalibratedCapPct, v.speedMax);   // < 0 = no cap
+    inRange(p.waitDecelPctPerS, 1.0, 1000.0, 60.0, "control.follow.wait_decel_pct_per_s");
+    inRangeF(p.lockHalfWidth, 0.1, 5.0, 1.0, "control.follow.lock_half_width_m");
+    inRangeF(p.lockMaxRange, 1.0, 30.0, 8.0, "control.follow.lock_max_range_m");
+    inRangeF(p.aeb.corridorHalfWidth, 0.05, 2.0, 0.25, "control.aeb.corridor_half_width_m");
+    inRangeF(p.aeb.corridorLength, 0.5, 20.0, 4.0, "control.aeb.max_range_m");
+    inRangeF(p.aeb.ttcMin, 0.0, 5.0, 1.0, "control.aeb.ttc_s");
+    inRangeF(p.aeb.decel, 0.2, 10.0, 1.5, "control.aeb.decel_mps2");
+    inRangeF(p.aeb.reactionS, 0.0, 2.0, 0.2, "control.aeb.t_react_s");
+    inRangeF(p.aeb.margin, 0.0, 3.0, 0.3, "control.aeb.margin_m");
+    inRangeF(p.aeb.releaseClearS, 0.0, 10.0, 1.0, "control.aeb.clear_s");
+    inRangeF(p.aeb.closingMin, 0.0, 5.0, 0.2, "control.aeb.closing_min_mps");
+    inRangeF(p.aeb.fastRange, 0.0, 5.0, 1.0, "control.aeb.fast_range_m");
+    inRange(p.pursuit.wheelbase, 0.0, 2.0, 0.0, "control.steer.wheelbase_m");
+    inRange(p.pursuit.gainDegPerRad, 1.0, 500.0, 57.29578, "control.steer.gain_deg_per_rad");
+    inRange(p.pursuit.slewDegPerS, 1.0, 2000.0, 120.0, "control.steer.slew_deg_per_s");
+    inRange(p.pursuit.minDist, 0.0, 5.0, 0.3, "control.steer.min_dist_m");
+    // the autonomy uses the same servo limits as the keys
+    p.pursuit.center = p.shaper.steerCenter = v.steerCenter;
+    p.pursuit.minDeg = p.shaper.steerMin = v.steerMin;
+    p.pursuit.maxDeg = p.shaper.steerMax = v.steerMax;
+    p.shaper.speedCapPct = p.gap.capPct;
+    clampInt(c.telemetry.csvHz, 1, 30, 10, "telemetry.csv_hz");
+    clampInt(c.telemetry.video.bitrate, 100000, 50000000, 2000000, "telemetry.video_bitrate");
+    c.telemetry.video.fps = c.camera.fps;
     return w;
+}
+
+bool parsePolicyName(const std::string& s, fusion::PolicyMode& out) {
+    std::string k;
+    for (const char ch : s) k.push_back(ch == '-' ? '_' : static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+    if (k == "MANUAL") out = fusion::PolicyMode::Manual;
+    else if (k == "SAFETY_STOP" || k == "SAFETY") out = fusion::PolicyMode::SafetyStop;
+    else if (k == "PERSON_FOLLOW" || k == "FOLLOW") out = fusion::PolicyMode::PersonFollow;
+    else return false;
+    return true;
+}
+
+const char* v3Usage() {
+    return "  V3: [--policy MANUAL|SAFETY_STOP] [--no-pin] [--roi] [--record] [--csv] [--no-pfc]";
+}
+
+bool parseV3Option(int argc, char** argv, int& i, V3Options& o, std::string& err) {
+    const std::string a = argv[i];
+    if (a == "--policy") {
+        if (i + 1 >= argc) err = "missing value for --policy";
+        else o.policy = argv[++i];
+    } else if (a == "--no-pin") {
+        o.noPin = true;
+    } else if (a == "--roi") {
+        o.roi = true;
+    } else if (a == "--record") {
+        o.record = true;
+    } else if (a == "--csv") {
+        o.csv = true;
+    } else if (a == "--no-pfc") {
+        o.noPfc = true;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+bool applyV3Options(AppConfig& cfg, const V3Options& o, std::string& err) {
+    if (!o.policy.empty()) {
+        fusion::PolicyMode m = fusion::PolicyMode::Manual;
+        if (!parsePolicyName(o.policy, m)) {
+            err = "unknown policy '" + o.policy + "' (MANUAL | SAFETY_STOP)";
+            return false;
+        }
+        if (m == fusion::PolicyMode::PersonFollow) {
+            err = "PERSON_FOLLOW is not a start policy: lock a target in the UI and hold F";
+            return false;
+        }
+        cfg.pfc.startPolicy = m;
+    }
+    if (o.noPin) cfg.runtime.pin = false;
+    if (o.roi) cfg.ai.roi.enabled = true;
+    if (o.record) cfg.telemetry.recordVideo = true;
+    if (o.csv) cfg.telemetry.csv = true;
+    if (o.noPfc) cfg.pfc.enabled = false;
+    return true;
 }
 
 bool selectModel(AppConfig& cfg, const std::string& name, std::string& error) {

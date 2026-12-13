@@ -2,6 +2,7 @@
 
 #include "core/Log.h"
 #include "hal/HalError.h"
+#include "rt/CpuAffinity.h"
 
 #include <algorithm>
 #include <chrono>
@@ -183,7 +184,11 @@ void DriveService::start() {
     vehicle_->start();
     if (cfg_.mode == "hardware" && !thread_.joinable()) {
         stop_ = false;
-        thread_ = std::thread([this] { run(); });
+        thread_ = std::thread([this] {
+            const rt::RuntimeConfig rcfg = rt::runtimeConfig();
+            rt::enterThread("rc-drive", rcfg.ioCore, rt::Sched::Fifo, rcfg.rt.drive);   // FIFO only where allowed
+            run();
+        });
     }
 }
 

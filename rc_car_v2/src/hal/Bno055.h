@@ -18,6 +18,13 @@ public:
 
     Euler readEuler() const;
     Calibration readCalibration() const;
+
+    // V3: gyro (deg/s, chip axes) and Euler in one 12-byte burst (0x14..0x1F), and linear acceleration
+    // (gravity removed, m/s^2, chip axes) from 0x28..0x2D. Units follow UNIT_SEL = 0 (set in the constructor).
+    struct Vec3 { double x, y, z; };
+    struct GyroEuler { Vec3 gyroDps; Euler euler; };
+    GyroEuler readGyroEuler() const;
+    Vec3 readLinearAccel() const;
     std::string endpoint() const { return i2c_.endpoint(); }
 
     struct WrongChip : std::runtime_error {

@@ -1,6 +1,8 @@
 #pragma once
 // BNO055 IMU in a background thread: probe -> 50 Hz polling -> drop on errors -> reconnect with backoff.
 #include "core/DeviceHealth.h"
+#include "fusion/MotionTypes.h"
+#include "rt/Seqlock.h"
 
 #include <atomic>
 #include <condition_variable>
@@ -19,6 +21,9 @@ struct ImuConfig {
     int failLimit = 5;                  // consecutive read errors before the device is dropped
     double magDeclinationDeg = -8.0;    // Seoul ~8 deg W: true = magnetic + declination
     double yawOffsetDeg = 0.0;          // IMU mounting offset vs vehicle forward
+    // V3 motion (chip mounted Z up): yaw rate clockwise = sign * gyro_z; forward axis of the car in chip axes.
+    double yawRateSign = -1.0;
+    std::string forwardAxis = "+y";     // +x | -x | +y | -y
 };
 
 struct ImuSample {
@@ -28,6 +33,10 @@ struct ImuSample {
     double rollDeg = 0.0, pitchDeg = 0.0;
     int calSys = 0, calGyro = 0, calAccel = 0, calMag = 0;
     Clock::time_point stamp{};
+    // V3
+    bool motionValid = false;
+    double yawRateCwDps = 0.0;          // + = turning right
+    double accelFwd = 0.0, accelLat = 0.0;   // m/s^2, gravity removed (BNO055 LIA)
 };
 
 struct ImuSnapshot {
@@ -46,10 +55,13 @@ public:
     void start();
     void stop();
     ImuSnapshot snapshot() const;
+    fusion::ImuHistory history() const { return history_.load(); }   // lock-free (Seqlock)
 
 private:
     void run();
     bool sleepInterruptible(int ms);
+    rt::Seqlock<fusion::ImuHistory> history_;
+    fusion::ImuHistory local_;   // IMU thread only
 
     ImuConfig cfg_;
     HealthCell health_{"IMU"};
