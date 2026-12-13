@@ -2,7 +2,7 @@
 
 Raspberry Pi 4에서 **p50 ≤ 70 ms**로 도는 자체 설계 사람 검출기 rc_detector v2를 만드는 연구입니다. 목표는 차 배포 모델 S1_HN2(75.3 ms)를 대체하는 것입니다. YOLO는 비교군과 KD 교사로만 씁니다(RESEARCH_SPEC §0).
 
-## 현재 상태 (2026-12-12)
+## 현재 상태 (2026-12-13)
 
 | 단계 | 상태 | 핵심 결과 | 문서 |
 |---|---|---|---|
@@ -11,8 +11,8 @@ Raspberry Pi 4에서 **p50 ≤ 70 ms**로 도는 자체 설계 사람 검출기 
 | Phase 2a 옵티마이저 점검 | ✅ | AdamW로 +0.072, **차 모델을 E1·E2dev·E3 모두에서 넘음** | PHASE2A_REPORT.md |
 | E3 KPI 확정 | ✅ | mAP ≥ 0.25, 상반신·잘림 ≥ 0.45, 실내 ≥ 0.52 | PHASE2A_REPORT.md §6 |
 | Phase 2b 본학습 (100 ep) | ✅ | 공식 E1 C 0.323(KPI 첫 충족) · D 0.318 · B 0.301, 차 모델보다 E3 +0.08~0.10. 100 ep 유지, 과적합 없음 | PHASE2B_REPORT.md |
-| Phase 3 KD + seed 2 | ▶ 다음 | C·B × seed 2. D는 근접 하한선 미달(E3 0.702)로 제외(12-12 사용자 결정). 교사 p1_yolo26n, 약 24 CU | PHASE2B_REPORT.md §5 |
-| Pi 4 / Pi 5 최종 벤치·배포 | 🔧 2b ONNX 실측 완료 | Pi 4 실측 B 58.2 · C 59.8 · D 60.3 ms(S1_HN2 74.6). 최종 후보는 Phase 3 뒤 | PI_DEPLOY_GUIDE.md, PHASE2B_REPORT.md §4-2 |
+| Phase 3 KD + seed 2 | ✅ | **최종 B (`p3_kd_B_s1`)**. seed 평균 E1 0.325, E3 0.257, T(test) 0.317, KPI 9/12. KD 효과 +0.023, 25.23 CU 사용 | PHASE3_REPORT.md |
+| Pi 4 / Pi 5 최종 벤치·배포 | 🔧 Pi 4 최종 벤치 완료 · ▶ 배포 대기 | Pi 4: B_s1 58.6 ms, S1_HN2 73.7 ms(같은 날). 운영 임계값 기본 0.25. 차 등록·전환은 사용자 승인 뒤 | PI_DEPLOY_GUIDE.md §5, PHASE3_REPORT.md §5–6 |
 
 ## 문서
 
@@ -25,19 +25,21 @@ Raspberry Pi 4에서 **p50 ≤ 70 ms**로 도는 자체 설계 사람 검출기 
 | [PHASE1_REPORT.md](PHASE1_REPORT.md) | Phase 1 결과와 판정 |
 | [PHASE2A_REPORT.md](PHASE2A_REPORT.md) | Phase 2a, 로컬 평가(CI), 학습 곡선, E3 KPI, 2b 판정 규칙 |
 | [PHASE2B_REPORT.md](PHASE2B_REPORT.md) | Phase 2b 결과, 규칙 적용(Phase 3 후보), CU 실측·재추정, Phase 3 설정 |
+| [PHASE3_REPORT.md](PHASE3_REPORT.md) | Phase 3 결과: KD 효과, seed 평균 판정(최종 B), E2final·T(1회), 운영 임계값, Pi 4 최종 벤치 |
 | [PI_DEPLOY_GUIDE.md](PI_DEPLOY_GUIDE.md) | Pi 4/5 벤치마크 절차, rc_car_v2 등록·롤백 |
-| [FINAL_REPORT.md](FINAL_REPORT.md) | 최종 보고서 초안. 2b·3·Pi 표는 빈칸으로 두고 결과가 나오면 채움 |
+| [FINAL_REPORT.md](FINAL_REPORT.md) | 최종 보고서 (배포 전). 차 등록·전환만 빈칸 |
 
 ## 폴더
 
 ```
 configs/        학습 설정 (base.json + p1_*, p2a_*, p2b_*, p3_kd_*, smoke_*)
 src/rc_detector_v2/   모델·데이터·손실·학습·평가 코드
-tools/          eval_v2.py (단일 평가), eval_runs.py (runs/ 일괄 + 짝지은 CI), kd_labels.py (KD 라벨),
+tools/          eval_v2.py (단일 평가), eval_runs.py (runs/ 일괄 + 짝지은 CI), seed_mean.py (seed 평균 + 평균끼리 짝지은 CI),
+                kd_labels.py (KD 라벨),
                 pack_code.py (Colab 코드 zip), smoke_pipeline.py / contract_tests.py (로컬 검증),
                 pi_bench.sh (Pi 벤치), prepare_coco_person.py (데이터 패키지), latency_map/ (지연 지도),
                 dataset_stats.py / video_leak.py (데이터 통계·장면 누수 점검), smoke_model.py (프리셋별 모델 스모크)
-results/        eval/*.jsonl (평가 원본), phase2a_summary.csv, latency_*, (pi/ = Pi 벤치 결과)
+results/        eval/*.jsonl (평가 원본), phase*_summary.csv, latency_*, pi/ (Pi 벤치 결과)
 train_colab.ipynb     Colab 원클릭 학습 (RUNS, KD_TEACHER 설정)
 dist/           rc_v2_code.zip (git 제외, pack_code.py로 재생성)
 ```

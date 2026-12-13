@@ -1,0 +1,4 @@
+model,input,passes,p50_ms,p50_pm,p95_ms,fps,throttle_ok
+/home/h2au1/rc_bench_p3/models/p3_kd_B_s1_320x240_fp32.onnx,320x240,2,58.6,0.4,58.9,17.1,yes
+/home/h2au1/rc_bench_p3/models/p3_kd_C_384x288_fp32.onnx,384x288,2,59.3,0.7,59.7,16.9,yes
+/home/h2au1/rc_bench_p3/models/s1_hn2_320x240_fp32.onnx,320x240,2,73.7,0.2,74.8,13.6,yes
