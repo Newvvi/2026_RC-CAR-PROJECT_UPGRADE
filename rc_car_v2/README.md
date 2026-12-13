@@ -1,6 +1,7 @@
 # rc_car_v2
 
 Hardware-independent RC car runtime (Raspberry Pi 4). Design: [`../SPEC.md`](../SPEC.md).
+Hardware setup (camera floor calibration, GNSS module, applied Pi OS changes): [`HARDWARE_SETUP.md`](HARDWARE_SETUP.md).
 
 ## Build (on the Pi)
 ```sh
