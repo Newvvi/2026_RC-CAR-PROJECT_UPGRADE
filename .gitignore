@@ -34,3 +34,6 @@ rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/**/*.pt
 rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/**/*.onnx
 rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/**/*.npz
 rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/**/kd_labels*.json
+
+# 2026-12-13 추가: Pi에서 복사한 런타임 백업 (ONNX Runtime 1.29.0 ARM64 C++, map.jpg; 로컬 보관용)
+pi_runtime_backup/
