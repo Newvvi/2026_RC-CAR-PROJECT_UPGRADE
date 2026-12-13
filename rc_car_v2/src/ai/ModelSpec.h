@@ -2,6 +2,7 @@
 // Everything needed to run a detection model, loaded from config.json ("ai.models.<name>").
 // Swapping models = editing config; no rebuild.
 #include <string>
+#include <vector>
 
 namespace rc::ai {
 
@@ -30,6 +31,13 @@ struct ModelSpec {
     int intraThreads = 2, interThreads = 1;
     bool allowSpinning = false;       // false: idle ORT threads do not burn CPU
     std::string provider = "cpu";     // cpu | xnnpack (falls back to cpu if the EP cannot be registered)
+
+    // V3 (ARCHITECTURE_V3 §6.4). Defaults keep the V2 behaviour (one threshold = confThreshold).
+    float opThr = -1.f;               // high-confidence threshold; < 0: model card op_thr, else confThreshold
+    float thrLow = 0.10f;             // ByteTrack second-stage threshold (detections between thrLow and opThr)
+    std::string cardPath;             // explicit "<model>.card.json" (default: next to the .onnx file)
+    int expectedN = 0;                // expected output count N; 0 = from the card / strides
+    std::vector<int> strides;         // head strides, e.g. {8, 16, 32}; empty = unknown
 };
 
 }  // namespace rc::ai

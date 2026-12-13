@@ -24,6 +24,8 @@ struct CameraConfig {
     int v4l2Index = 0;
     bool v4l2Fallback = true;
     int stallMs = 1500;
+    // V3: libcamera delivers BGR itself (no videoconvert, no queue); falls back to the V2 NV12 pipeline.
+    bool bgrDirect = true;
 };
 
 struct CameraSnapshot {
@@ -45,7 +47,8 @@ public:
     void stop();
     CameraSnapshot snapshot() const;
 
-    static std::string libcameraPipeline(int width, int height, int fps);
+    static std::string libcameraPipeline(int width, int height, int fps);      // V2: NV12 + videoconvert
+    static std::string libcameraBgrPipeline(int width, int height, int fps);   // V3: BGR from the ISP
 
     struct Shared;   // opaque; outlives this object if the capture thread hangs
 

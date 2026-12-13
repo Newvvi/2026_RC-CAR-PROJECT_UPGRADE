@@ -1,10 +1,13 @@
 #pragma once
 // config.json -> typed configuration for every service. Missing keys keep their defaults.
+#include "PfcLoop.h"
 #include "ai/AiService.h"
 #include "devices/CameraService.h"
 #include "devices/DriveService.h"
 #include "devices/ImuService.h"
 #include "gps/GpsService.h"
+#include "rt/CpuAffinity.h"
+#include "telemetry/TelemetryWriter.h"
 
 #include <map>
 #include <string>
@@ -40,7 +43,28 @@ struct AppConfig {
     std::string activeModel;
     CalibrationConfig calibration;
     UiConfig ui;
+    // V3 (ARCHITECTURE_V3 appendix A). Every key is optional and the defaults keep the V2 behaviour
+    // (policy MANUAL, ROI off, CSV and recording off).
+    rt::RuntimeConfig runtime;
+    int poolSlots = 6;                        // camera.pool_slots
+    PfcConfig pfc;                            // tracker, fusion, control
+    telemetry::TelemetryConfig telemetry;
 };
+
+// V3 command-line options shared by rc_headless and rc_qt.
+struct V3Options {
+    std::string policy;                       // --policy MANUAL|SAFETY_STOP
+    bool noPin = false;                       // --no-pin: no core pinning (V2 scheduling)
+    bool roi = false;                         // --roi: ROI zoom on (camera 640x480 when at the default size)
+    bool record = false, csv = false;         // --record, --csv: start recording / CSV logging
+    bool noPfc = false;                       // --no-pfc: no perception-fusion-control loop at all
+};
+// Consumes argv[i] (and its value) when it is a V3 option; err is set for a bad or missing value.
+bool parseV3Option(int argc, char** argv, int& i, V3Options& o, std::string& err);
+bool applyV3Options(AppConfig& cfg, const V3Options& o, std::string& err);
+// "MANUAL", "SAFETY_STOP", "PERSON_FOLLOW" (any case, '-' or '_'); false when unknown.
+bool parsePolicyName(const std::string& s, fusion::PolicyMode& out);
+const char* v3Usage();
 
 // Returns false (with error) only for unreadable/invalid JSON. Unknown keys are ignored.
 bool loadAppConfig(const std::string& path, AppConfig& out, std::string& error);

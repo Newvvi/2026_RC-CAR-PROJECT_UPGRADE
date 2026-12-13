@@ -1,6 +1,7 @@
 #include "GpsService.h"
 
 #include "core/Log.h"
+#include "rt/CpuAffinity.h"
 
 #include <algorithm>
 #include <cerrno>
@@ -119,6 +120,7 @@ void GpsService::start() {
     if (!cfg_.enabled || thread_.joinable()) return;
     stop_ = false;
     thread_ = std::thread([this] {
+        rt::enterThread("rc-gps", rt::runtimeConfig().ioCore);
         while (!stop_.load()) {
             try {
                 run();
