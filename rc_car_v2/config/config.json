@@ -24,7 +24,11 @@
     "address": "0x28",
     "poll_hz": 50,
     "mag_declination_deg": -8.0,
-    "yaw_offset_deg": 0.0
+    "yaw_offset_deg": 0.0,
+    // V3: BNO055 axis that points forward (+x|-x|+y|-y) and the yaw-rate sign that makes + = turning right.
+    // Check both on a stand before using PERSON_FOLLOW.
+    "forward_axis": "+y",
+    "yaw_rate_sign": -1
   },
 
   "drive": {
@@ -57,13 +61,22 @@
     "fps": 30,
     "v4l2_index": 0,
     "v4l2_fallback": true,
-    "stall_ms": 1500
+    "stall_ms": 1500,
+    // V3: BGR straight from the camera (NV12 = V2 conversion), frame ring slots, focal length at 448 px (0 = built-in)
+    "format": "BGR",
+    "pool_slots": 6,
+    "fx_px": 0
   },
 
   "ai": {
     "enabled": true,
     "active_model": "s1_hn2_320",
     "retry_ms": 5000,
+    // V3: fused preprocess + early frame release; background model loading (hot swap); ROI zoom (key R / --roi)
+    "fast_path": true,
+    "async_load": true,
+    "warmup_runs": 2,
+    "roi": { "mode": "off", "pattern": [1, 1, 0], "max_full_gap_ms": 150, "focus_timeout_ms": 300, "margin": 0.35, "max_coverage": 0.8 },
     "models": {
       "tail004": {
         "path": "../../rc-car-person-detection/05_final-release/2026-08-20_tail004/models/person_detector_tail004_int8.onnx",
@@ -120,6 +133,7 @@
         "// note": "COMPARISON ONLY: class reference model (teacher notebook person_detector.pth), decode as written in the notebook (w,h = exp). Stretch resize like its training. See 07_post-project/2026-12-06_pi4-model-zoo/TEACHER_BASELINE.md",
         "path": "../../rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/models/teacher_320x240_fp32.onnx",
         "sha256": "419b565a837d89c5b3038c44a3657cd673eb35c7d59a1fcfc697caf227754a75",
+        "expected_n": 300,
         "input": { "width": 320, "height": 240, "from_model": true },
         "preprocess": { "letterbox": false, "color": "rgb", "interpolation": "linear" },
         "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.31, "nms": 0.5, "max_det": 100 },
@@ -129,6 +143,7 @@
         "// note": "COMPARISON ONLY: same teacher weights, w,h decode matched to its loss (sigmoid). Shows how much of the gap is the decode bug vs the model",
         "path": "../../rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/models/teacher_fixed_320x240_fp32.onnx",
         "sha256": "b51883c58ad53378030609e1cd858f1b1d530013fb6a8d3a6728094f1af5469e",
+        "expected_n": 300,
         "input": { "width": 320, "height": 240, "from_model": true },
         "preprocess": { "letterbox": false, "color": "rgb", "interpolation": "linear" },
         "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.31, "nms": 0.5, "max_det": 100 },
@@ -156,5 +171,80 @@
     "maximized": true,
     "drive_mode": "latch",
     "idle_stop_s": 15
+  },
+
+  // ---- V3 (ARCHITECTURE_V3 appendix A). Every key is optional; the values below are the built-in defaults.
+  "runtime": {
+    "pin": true,
+    "io_core": 0,
+    "ai_core": 1,
+    "ort_worker_cores": [2, 3],
+    "rt": { "watchdog": 60, "drive": 55, "pfc": 50, "imu": 45, "capture": 40 }
+  },
+
+  "tracker": {
+    "n_init": 2,
+    "max_age_ms": 700,
+    "iou_high": 0.2,
+    "iou_low": 0.5,
+    "new_track_margin": 0.05,
+    "control_fresh_ms": 300,
+    "small_box_px": 40,
+    "kalman_pos_process": 0.025,
+    "foot_sigma_k": 1.4826
+  },
+
+  "fusion": {
+    // mps_per_pct = 0: speed model not calibrated -> PERSON_FOLLOW refuses to start (see README, calibration)
+    "speed_model": { "deadband_pct": 10, "mps_per_pct": 0.0 },
+    "zupt": { "cmd_zero_ms": 300, "gyro_dps": 2.0 },
+    "gps_speed_min_mps": 0.5
+  },
+
+  "control": {
+    "enabled": true,
+    "rate_hz": 50,
+    "default_policy": "MANUAL",
+    "uncalibrated_cap_pct": 30,
+    "heartbeat_ms": 250,
+    // PERSON_FOLLOW drives only while F / HOLD TO FOLLOW is held (deadman)
+    "follow": {
+      "distance_m": 1.5,
+      "stop_distance_m": 0.8,
+      "max_speed_pct": 35,
+      "kp": 20,
+      "kd": 8,
+      "ki": 0,
+      "accel_pct_per_s": 40,
+      "lost_timeout_ms": 500,
+      "perception_stale_ms": 300,
+      "wait_decel_pct_per_s": 60,
+      "deadman_lease_ms": 400,
+      "lock_half_width_m": 1.0,
+      "lock_max_range_m": 8.0
+    },
+    "aeb": {
+      "corridor_half_width_m": 0.25,
+      "max_range_m": 4.0,
+      "ttc_s": 1.0,
+      "decel_mps2": 1.5,
+      "t_react_s": 0.2,
+      "margin_m": 0.3,
+      "clear_s": 1.0,
+      "closing_min_mps": 0.2,
+      "fast_range_m": 1.0
+    },
+    // wheelbase_m = 0: not calibrated -> PERSON_FOLLOW refuses to start
+    "steer": { "wheelbase_m": 0.0, "gain_deg_per_rad": 57.29578, "slew_deg_per_s": 120, "min_dist_m": 0.3 }
+  },
+
+  "telemetry": {
+    "dir": "~/rc_logs",
+    "csv": false,
+    "csv_hz": 10,
+    "rotate_mb": 50,
+    "record_video": false,
+    "video_bitrate": 2000000,
+    "video_encoder": "auto"
   }
 }

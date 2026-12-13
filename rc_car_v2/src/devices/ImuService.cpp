@@ -2,17 +2,37 @@
 
 #include "hal/Bno055.h"
 #include "hal/HalError.h"
+#include "rt/CpuAffinity.h"
+#include "rt/StageClock.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <memory>
+#include <numbers>
 
 namespace rc {
 namespace {
 double wrap360(double d) {
     d = std::fmod(d, 360.0);
     return d < 0 ? d + 360.0 : d;
+}
+
+// Car axes from chip axes for a chip mounted Z up: forward as configured, right = forward x up.
+void carAxes(const std::string& forward, const hal::Bno055::Vec3& a, double& fwd, double& right) {
+    if (forward == "+x") {
+        fwd = a.x;
+        right = -a.y;
+    } else if (forward == "-x") {
+        fwd = -a.x;
+        right = a.y;
+    } else if (forward == "-y") {
+        fwd = -a.y;
+        right = -a.x;
+    } else {   // "+y" (BNO055 default P1 orientation)
+        fwd = a.y;
+        right = a.x;
+    }
 }
 }  // namespace
 
@@ -26,6 +46,8 @@ void ImuService::start() {
     if (!cfg_.enabled || thread_.joinable()) return;
     stop_ = false;
     thread_ = std::thread([this] {
+        const rt::RuntimeConfig rcfg = rt::runtimeConfig();
+        rt::enterThread("rc-imu", rcfg.ioCore, rt::Sched::Fifo, rcfg.rt.imu);   // FIFO only where allowed
         while (!stop_.load()) {
             try {
                 run();
@@ -93,7 +115,9 @@ void ImuService::run() {
         }
 
         try {
-            const auto euler = imu->readEuler();
+            const auto ge = imu->readGyroEuler();   // one burst: gyro + Euler
+            const auto lia = imu->readLinearAccel();
+            const auto& euler = ge.euler;
             ImuSample s;
             {
                 std::lock_guard<std::mutex> lock(mutex_);
@@ -113,10 +137,25 @@ void ImuService::run() {
             s.rollDeg = euler.rollDeg;
             s.pitchDeg = euler.pitchDeg;
             s.stamp = Clock::now();
+            s.motionValid = true;
+            s.yawRateCwDps = cfg_.yawRateSign * ge.gyroDps.z;
+            carAxes(cfg_.forwardAxis, lia, s.accelFwd, s.accelLat);
             {
                 std::lock_guard<std::mutex> lock(mutex_);
                 sample_ = s;
             }
+            fusion::ImuMotionSample m;
+            m.tNs = rt::toNs(s.stamp);
+            m.yawRateCw = static_cast<float>(s.yawRateCwDps * std::numbers::pi / 180.0);
+            m.accelFwd = static_cast<float>(s.accelFwd);
+            m.accelLat = static_cast<float>(s.accelLat);
+            m.headingDeg = static_cast<float>(s.headingDeg);
+            m.calSys = static_cast<std::uint8_t>(s.calSys);
+            m.calGyro = static_cast<std::uint8_t>(s.calGyro);
+            m.calAccel = static_cast<std::uint8_t>(s.calAccel);
+            m.calMag = static_cast<std::uint8_t>(s.calMag);
+            local_.push(m);
+            history_.store(local_);
             failures = 0;
         } catch (const std::exception& e) {
             if (++failures >= cfg_.failLimit) {
@@ -124,6 +163,7 @@ void ImuService::run() {
                 {
                     std::lock_guard<std::mutex> lock(mutex_);
                     sample_.valid = false;
+                    sample_.motionValid = false;
                 }
                 health_.set(DeviceStatus::Fault, std::string("lost: ") + e.what(), endpoint);
                 backoff.fail();

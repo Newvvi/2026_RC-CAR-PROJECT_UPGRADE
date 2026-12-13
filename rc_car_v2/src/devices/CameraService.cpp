@@ -1,6 +1,8 @@
 #include "CameraService.h"
 
 #include "core/Log.h"
+#include "rt/CpuAffinity.h"
+#include "rt/StageClock.h"
 
 #include <algorithm>
 #include <cmath>
@@ -35,8 +37,32 @@ bool sleepUnlessStopped(const std::atomic<bool>& stop, int ms) {
     return !stop.load();
 }
 
-cv::Mat syntheticFrame(int w, int h, std::uint64_t n) {
-    cv::Mat img(h, w, CV_8UC3);
+// Maps stream timestamps (CAP_PROP_POS_MSEC, arbitrary origin) to CLOCK_MONOTONIC. The offset is the smallest
+// (read time - pts) seen, i.e. the fastest delivery, which removes read-side jitter. Falls back to the read time
+// when the backend gives no increasing timestamps; restarts when they jump back (file loop, reconnect).
+struct PtsClock {
+    double lastPtsMs = -1.0;
+    std::int64_t offsetNs = 0;
+    bool have = false;
+    std::int64_t estimate(double ptsMs, std::int64_t readNs) {
+        if (!(ptsMs > 0.0) || ptsMs <= lastPtsMs) {
+            have = false;
+            lastPtsMs = ptsMs > 0.0 ? ptsMs : -1.0;
+            return readNs;
+        }
+        lastPtsMs = ptsMs;
+        const auto p = static_cast<std::int64_t>(ptsMs * 1e6);
+        const std::int64_t off = readNs - p;
+        if (!have || off < offsetNs) {
+            offsetNs = off;
+            have = true;
+        }
+        return std::min(readNs, p + offsetNs);
+    }
+};
+
+void syntheticFrame(cv::Mat& img, int w, int h, std::uint64_t n) {
+    img.create(h, w, CV_8UC3);
     for (int y = 0; y < h; ++y) {
         auto* row = img.ptr<cv::Vec3b>(y);
         for (int x = 0; x < w; ++x)
@@ -47,7 +73,6 @@ cv::Mat syntheticFrame(int w, int h, std::uint64_t n) {
     cv::circle(img, c, std::max(8, h / 12), cv::Scalar(255, 255, 255), cv::FILLED);
     cv::putText(img, "SYNTHETIC " + std::to_string(n), cv::Point(10, h - 12), cv::FONT_HERSHEY_SIMPLEX, 0.5,
                 cv::Scalar(0, 0, 0), 2);
-    return img;
 }
 
 struct OpenResult {
@@ -60,9 +85,14 @@ OpenResult openSource(const CameraConfig& cfg, std::string& why) {
     OpenResult r;
     auto cap = std::make_unique<cv::VideoCapture>();
     if (cfg.source == "libcamera") {
-        const std::string pipe = cfg.pipeline.empty() ? CameraService::libcameraPipeline(cfg.width, cfg.height, cfg.fps) : cfg.pipeline;
-        if (cap->open(pipe, cv::CAP_GSTREAMER)) {
-            r.endpoint = "libcamerasrc";
+        if (!cfg.pipeline.empty() && cap->open(cfg.pipeline, cv::CAP_GSTREAMER)) {
+            r.endpoint = "libcamerasrc (custom)";
+        } else if (cfg.pipeline.empty() && cfg.bgrDirect &&
+                   cap->open(CameraService::libcameraBgrPipeline(cfg.width, cfg.height, cfg.fps), cv::CAP_GSTREAMER)) {
+            r.endpoint = "libcamerasrc BGR";
+        } else if (cfg.pipeline.empty() &&
+                   cap->open(CameraService::libcameraPipeline(cfg.width, cfg.height, cfg.fps), cv::CAP_GSTREAMER)) {
+            r.endpoint = "libcamerasrc NV12";
         } else if (cfg.v4l2Fallback && cap->open(cfg.v4l2Index, cv::CAP_V4L2)) {
             cap->set(cv::CAP_PROP_FRAME_WIDTH, cfg.width);
             cap->set(cv::CAP_PROP_FRAME_HEIGHT, cfg.height);
@@ -100,6 +130,8 @@ void captureLoopBody(const std::shared_ptr<CameraService::Shared>& s);
 
 // Never lets an exception (cv::Exception from a backend, bad_alloc, ...) terminate the process.
 void captureLoop(std::shared_ptr<CameraService::Shared> s) {
+    const rt::RuntimeConfig rcfg = rt::runtimeConfig();
+    rt::enterThread("rc-cap", rcfg.ioCore, rt::Sched::Fifo, rcfg.rt.capture);   // FIFO only where RLIMIT_RTPRIO allows
     while (!s->stop.load()) {
         try {
             captureLoopBody(s);
@@ -119,6 +151,13 @@ std::string CameraService::libcameraPipeline(int width, int height, int fps) {
     p << "libcamerasrc ! video/x-raw,width=" << width << ",height=" << height << ",format=NV12,framerate=" << fps
       << "/1 ! videoconvert ! video/x-raw,format=BGR ! queue max-size-buffers=1 leaky=downstream"
       << " ! appsink drop=true max-buffers=1 sync=false";
+    return p.str();
+}
+
+std::string CameraService::libcameraBgrPipeline(int width, int height, int fps) {
+    std::ostringstream p;
+    p << "libcamerasrc ! video/x-raw,width=" << width << ",height=" << height << ",framerate=" << fps
+      << "/1,format=BGR ! appsink drop=true max-buffers=1 sync=false";
     return p.str();
 }
 
@@ -172,15 +211,21 @@ namespace {
 
 void captureLoopBody(const std::shared_ptr<CameraService::Shared>& s) {
     const CameraConfig& cfg = s->cfg;
+    rt::FramePool& pool = *s->hub->pool();
     Backoff backoff(1000, 10000);
     int fpsCount = 0;
     Clock::time_point fpsStart = Clock::now();
+    cv::Mat scratch;   // read target when every slot is referenced: the frame is consumed and dropped
 
-    auto publish = [&](cv::Mat&& frame) {
-        const auto now = Clock::now();
+    // Frames are written straight into a pool slot (no per-frame allocation) and published by commit().
+    auto finish = [&](int slot, const cv::Mat& frame, std::int64_t tCaptureNs) {
         s->width = frame.cols;
         s->height = frame.rows;
-        s->hub->publish(std::make_shared<const cv::Mat>(std::move(frame)), now);
+        if (slot >= 0) {
+            rt::FrameMeta meta;
+            meta.tCaptureNs = tCaptureNs;
+            pool.commit(slot, meta);
+        }
         s->lastFrameNs = nowNs();
         ++s->frames;
         ++fpsCount;
@@ -198,7 +243,10 @@ void captureLoopBody(const std::shared_ptr<CameraService::Shared>& s) {
         auto next = Clock::now();
         std::uint64_t n = 0;
         while (!s->stop.load()) {
-            publish(syntheticFrame(cfg.width, cfg.height, n++));
+            const int slot = pool.beginWrite();
+            cv::Mat& dst = slot >= 0 ? pool.writeBuffer(slot) : scratch;
+            syntheticFrame(dst, cfg.width, cfg.height, n++);
+            finish(slot, dst, rt::nowNs());
             next += period;
             std::this_thread::sleep_until(next);
         }
@@ -211,7 +259,11 @@ void captureLoopBody(const std::shared_ptr<CameraService::Shared>& s) {
             continue;
         }
         std::string why;
+        // libcamera / GStreamer start their own threads while the source opens, and those inherit the caller's
+        // class: open as OTHER so only rc-cap itself runs FIFO (ARCHITECTURE_V3 §4.1, library threads OTHER).
+        rt::setSched(rt::Sched::Other);
         OpenResult src = openSource(cfg, why);
+        rt::setSched(rt::Sched::Fifo, rt::runtimeConfig().rt.capture);   // stays OTHER where not allowed
         if (!src.cap) {
             s->health.set(DeviceStatus::Absent, why);
             backoff.fail();
@@ -224,26 +276,32 @@ void captureLoopBody(const std::shared_ptr<CameraService::Shared>& s) {
         int failures = 0;
         auto lastGood = Clock::now();
         auto nextFileFrame = Clock::now();
-        cv::Mat frame;
+        PtsClock pts;
         while (!s->stop.load()) {
             if (src.filePeriodS > 0.0) {
                 std::this_thread::sleep_until(nextFileFrame);
                 nextFileFrame += std::chrono::microseconds(static_cast<long long>(src.filePeriodS * 1e6));
             }
+            const int slot = pool.beginWrite();
+            cv::Mat& frame = slot >= 0 ? pool.writeBuffer(slot) : scratch;
             if (src.cap->read(frame) && !frame.empty()) {
+                const std::int64_t tRead = rt::nowNs();
                 failures = 0;
                 lastGood = Clock::now();
                 if (frame.type() != CV_8UC3) {
                     cv::Mat bgr;
                     if (frame.channels() == 1) cv::cvtColor(frame, bgr, cv::COLOR_GRAY2BGR);
                     else if (frame.channels() == 4) cv::cvtColor(frame, bgr, cv::COLOR_BGRA2BGR);
-                    else continue;
+                    if (bgr.empty()) {
+                        if (slot >= 0) pool.abort(slot);
+                        continue;
+                    }
                     frame = bgr;
                 }
-                publish(std::move(frame));
-                frame = cv::Mat();
+                finish(slot, frame, pts.estimate(src.cap->get(cv::CAP_PROP_POS_MSEC), tRead));
                 continue;
             }
+            if (slot >= 0) pool.abort(slot);
             ++failures;
             if (src.filePeriodS > 0.0 && failures == 1 && src.cap->set(cv::CAP_PROP_POS_FRAMES, 0)) continue;   // loop file
             if (failures >= 10 || secondsSince(lastGood) * 1000.0 > cfg.stallMs) break;
