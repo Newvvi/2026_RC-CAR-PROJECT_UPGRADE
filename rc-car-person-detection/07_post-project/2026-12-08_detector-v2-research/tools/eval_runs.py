@@ -32,7 +32,7 @@ S1_HN2 = ROOT.parent / "2026-12-06_pi4-model-zoo" / "models" / "s1_hn2_320x240_f
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("runs_dir", type=Path)
-    ap.add_argument("--set", default="e1", help="e1 | e1s2 | e2dev | coco | dir:PATH | list:TXT (as tools/eval_v2.py)")
+    ap.add_argument("--set", default="e1", help="e1 | e1s2 | e2dev | e2final | coco | dir:PATH | list:TXT (as tools/eval_v2.py)")
     ap.add_argument("--out", type=Path, required=True, help="output prefix, e.g. results/eval/phase2a_e1")
     ap.add_argument("--runs", default="", help="comma list of run folders (default: every folder with model.onnx)")
     ap.add_argument("--pairs", default="", help="extra comma list base:model")
@@ -40,6 +40,8 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--save-reps", action="store_true")
+    ap.add_argument("--allow-test", action="store_true",
+                    help="allow v1_grouped/test images (e2final, dir:<v1_grouped>/test/images = T): final evaluation, once")
     a = ap.parse_args()
 
     if a.boot < 1:
@@ -67,7 +69,7 @@ def main() -> None:
             raise SystemExit(f"pair {base}:{other}: both must be evaluated models {names}")
 
     ns = argparse.Namespace(set=a.set, resize="cv2", nms=0.5, thr="", groups=ev.V1_ROOT / "reports" / "split_manifest.csv",
-                            coco_root=ev.DATA_ROOT / "coco_val_person", allow_test=False, no_clamp=False, limit=0,
+                            coco_root=ev.DATA_ROOT / "coco_val_person", allow_test=a.allow_test, no_clamp=False, limit=0,
                             threads=a.threads)
     items = ev.build_items(ns)
     n_groups = len({it["group"] for it in items})
