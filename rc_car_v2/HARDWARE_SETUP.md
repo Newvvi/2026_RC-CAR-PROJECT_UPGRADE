@@ -12,7 +12,7 @@
 ## 0. 시작 전에
 
 - 책상에서 확인할 때는 항상 `--drive simulated`로 실행한다. 이 모드는 모터 보드(Robot HAT)를 열지 않는다.
-- `--drive hardware`는 처음에 바퀴를 띄운 상태(스탠드)에서 실행한다. Pi 설정은 `ui.drive_mode: "latch"`라서 FWD를 한 번 누르면 STOP(Space)을 누를 때까지 계속 달린다. 입력이 `ui.idle_stop_s`(15 s) 동안 없으면 멈춘다.
+- `--drive hardware`는 처음에 바퀴를 띄운 상태(스탠드)에서 실행한다. Pi 설정은 `ui.drive_mode: "latch"`라서 `W`(전진)를 한 번 누르면 `Space`(정지)를 누를 때까지 계속 달린다. 입력이 `ui.idle_stop_s`(15 s) 동안 없으면 멈춘다.
 - 바닥에서 AEB를 시험하기 전에 1장의 캘리브레이션을 먼저 끝낸다. 지금 값은 카메라 높이 약 0.96 m에 해당해서 실제 차와 맞지 않는다.
 - 앱은 VNC 터미널에서 실행한다: `cd ~/rc_car_v2_dev/rc_car_v2 && ./build/apps/qt/rc_qt --drive simulated`.
   - Pi의 Qt에는 Wayland 플러그인이 없어서 창은 XWayland로 뜬다.
@@ -57,7 +57,7 @@ cd ~ && python3 -c "import cv2; c=cv2.VideoCapture('libcamerasrc ! video/x-raw,w
 
 ### 1.5 config 입력
 
-1. 이미지 뷰어(VNC의 GIMP 등)로 마커 8개 각각이 바닥에 닿는 점의 픽셀 좌표(448×336 기준)를 읽는다.
+1. 마커 8개 각각이 바닥에 닿는 점의 픽셀 좌표(448×336 기준)를 읽는다. PNG를 PC로 복사해서(`scp <user>@<pi>:calib_448x336.png .`) 그림판(상태 표시줄에 좌표가 나옴)이나 GIMP로 보면 된다.
 2. `config/config.json`의 `calibration` 항목에 1 m와 3 m 좌우 4점을 넣는다.
 
    ```json
@@ -67,24 +67,23 @@ cd ~ && python3 -c "import cv2; c=cv2.VideoCapture('libcamerasrc ! video/x-raw,w
 
 3. 저장소와 Pi(`~/rc_car_v2_dev/rc_car_v2/config/config.json`) 두 곳에 같은 값을 넣는다.
 
-8점을 모두 쓰려면 최소제곱 호모그래피(`cv::findHomography`)를 먼저 구한다. 그 다음 위 4개 미터 좌표를 픽셀로 역투영한 값을 넣는다.
+8점을 모두 쓰려면 미터→픽셀 최소제곱 호모그래피(`cv::findHomography`)를 먼저 구한다. 그 다음 위 4개 미터 좌표를 이 호모그래피로 바꾼 픽셀 값을 `ground_pixels`에 넣는다.
 
 ### 1.6 검증
 
 1. 앱을 `--drive simulated`로 실행한다.
-2. 사람이 2 m와 5 m 마커 위에 서고, HUD의 거리(TRK 줄과 레이더)를 읽는다.
+2. 사람이 2 m와 5 m 마커 위에 서고, 영상의 사람 박스 라벨 `#id x.x±y.y m`를 읽는다. `T`로 잠근 대상은 `TGT` 줄에도 거리가 나온다.
 
 허용 오차는 3 m 이내에서 ±5 %, 5 m에서 ±10 %이다.
 - 벗어나면 바닥 접점 픽셀과 마운트 위치를 다시 확인한다.
-- 렌즈 높이 실측값은 호모그래피가 뜻하는 높이와 몇 cm 안에서 맞아야 한다.
+- 맞춘 결과에서 역산한 카메라 높이를 렌즈 높이 실측값과 비교한다. 크게 다르면(지금 값은 약 0.96 m) 마커 픽셀을 다시 읽는다.
 
-### 1.7 PERSON_FOLLOW에 추가로 필요한 보정
+### 1.7 거리를 믿을 수 없을 때의 동작과 PERSON_FOLLOW 보정
 
-`control.steer.wheelbase_m`와 `fusion.speed_model.mps_per_pct`가 0이면 미보정 상태이다.
-- PERSON_FOLLOW는 시작을 거부한다.
-- SAFETY_STOP은 전진을 `control.uncalibrated_cap_pct`(30 %)로 제한한다.
-
-이 두 값은 바닥 주행 시험 때 측정한다.
+- 바닥 캘리브레이션이 없거나 카메라 마운트가 중앙이 아니면 거리를 믿을 수 없는 상태로 본다.
+  - SAFETY_STOP은 전진을 `control.uncalibrated_cap_pct`(30 %)로 제한한다.
+  - 마운트가 중앙이 아니면 HUD에 거리가 나오지 않는다.
+- `control.steer.wheelbase_m`와 `fusion.speed_model.mps_per_pct`가 0이면 차량이 미보정 상태이고, PERSON_FOLLOW는 시작을 거부한다. 이 두 값은 바닥 주행 시험 때 측정한다.
 
 ## 2. GNSS 모듈: M5Stack Module GNSS (SKU M135, u-blox NEO-M9N)
 
@@ -152,7 +151,8 @@ BMM150은 BMI270 뒤쪽 보조 버스에 붙어 있어서 호스트에서 스캔
 - S2를 적용한 뒤의 상태(3장 참고):
   - 커널 콘솔과 로그인(getty)이 없다.
   - `/dev/serial0 → ttyS0`(mini UART)이고 `enable_uart=1`이다.
-  - 블루투스를 사용 중이고, 사용자는 `dialout` 그룹에 있다.
+  - PL011(`ttyAMA0`)은 기본값대로 블루투스용이다.
+  - 사용자는 `dialout` 그룹에 있다.
 - 별도의 시험용 Pi 4는 `dtoverlay=miniuart-bt`를 써서 `/dev/serial0 → ttyAMA0`(PL011)으로 구성했고, 이 구성에서 루프백이 정상이었다.
 - 차량 Pi는 먼저 ttyS0로 시도한다. 바이트가 빠지거나 깨지면 같은 overlay로 PL011을 GPIO14/15에 붙이는 방안을 검토한다. OS 변경이므로 적용 전에 승인을 받고, 재부팅이 필요하다.
 
@@ -193,14 +193,14 @@ stty -F /dev/serial0 38400 raw -echo min 0 time 50; head -c 800 /dev/serial0 | t
 
 **5. 앱에서 확인**
 
-- `./build/rc_headless --drive simulated` 상태줄의 `GPS[...]` 또는 Qt 상단의 GPS 표시를 본다.
+- `./build/rc_headless --drive simulated` 상태줄의 `GPS[...]`, 또는 Qt의 GPS 램프와 정보 줄 `GPS <장치> @<보레이트> <상태> sats N/M hdop H`를 본다.
 - 탐색 순서:
   - USB(`/dev/ttyACM*`, `/dev/ttyUSB*`)를 먼저, `/dev/serial0`을 나중에 찾는다.
   - 보레이트는 `gps.bauds`의 `[9600, 38400, 115200]` 순서로 시도한다.
   - UART 탐색은 느리므로, 이 모듈만 쓴다면 38400을 맨 앞으로 옮겨도 된다.
-- 상태는 `NO_GPS`(장치 없음) → `NO_FIX`(NMEA 수신, 측위 전) → `FIX lat,lon sats=N` 순서로 바뀐다.
+- 상태는 `NO_GPS`(장치 없음) → `NO_FIX`(NMEA 수신, 측위 전) → `FIX`(측위됨, 미니맵에 반영) 순서로 바뀐다.
 - 실외 콜드 스타트는 약 24 s, 그다음부터는 핫 스타트(약 2 s)이다. 실내에서는 보통 FIX가 잡히지 않는다.
-- FIX 후 0.5 m/s(`fusion.gps_speed_min_mps`) 이상 움직이면 속도 추정에 GPS가 반영되어 HUD의 `v ±σ`가 줄어든다. `G`로 CSV를 켜면 GPS 필드가 기록된다.
+- FIX 후 0.5 m/s(`fusion.gps_speed_min_mps`) 이상 움직이면 속도 추정에 GPS가 반영되어 `PFC` 줄 `v x±σ m/s`의 σ가 줄어든다. `G`로 CSV를 켜면 `gps_label, lat, lon, gps_speed` 열이 `~/rc_logs`에 기록된다.
 
 ### 2.6 이미 겪은 함정 (반복 금지)
 
@@ -223,7 +223,7 @@ stty -F /dev/serial0 38400 raw -echo min 0 time 50; head -c 800 /dev/serial0 | t
 
 | 항목 | 변경 | 확인 결과 | 되돌리기 |
 |---|---|---|---|
-| S1 | `/etc/security/limits.d/90-rc.conf`: `h2au1 - rtprio 60` | SSH·VNC 세션 모두 `ulimit -r` 60. `rc-veh-wd`/`rc-pfc`/`rc-imu`/`rc-cap`이 FIFO 60/50/45/40. 카메라 라이브러리 스레드는 OTHER | 파일을 지우고 다시 로그인 |
+| S1 | `/etc/security/limits.d/90-rc.conf`: `h2au1 - rtprio 60` | SSH `ulimit -r` 60. VNC 세션(`labwc`·`wf-panel-pi`·`pcmanfm`) 한도 60/60이라 VNC 터미널도 60. `rc-veh-wd`/`rc-pfc`/`rc-imu`/`rc-cap`이 FIFO 60/50/45/40. 카메라 라이브러리 스레드는 OTHER | 파일을 지우고 다시 로그인 |
 | S2 | `cmdline.txt`에서 `console=serial0,115200` 제거 | 콘솔은 `tty1`만. `serial-getty@ttyS0` disabled/inactive. ttyS0를 점유한 프로세스 없음 | `/boot/firmware/cmdline.txt.bak_s2`를 복원하고 재부팅 |
 | S3 | `config.txt`: `#dtoverlay=w1-gpio` | w1 모듈과 커널 스레드 없음. 앱이 꺼진 상태의 CPU 1.6 % → 0.0 %(CPU1 6.0 % → 0.0 %) | 주석을 해제하거나 `/boot/firmware/config.txt.bak_s3`를 복원하고 재부팅 |
 
