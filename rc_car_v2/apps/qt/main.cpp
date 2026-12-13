@@ -1,16 +1,20 @@
 // rc_qt: native Qt6 Widgets UI. Same AppCore as rc_headless; every device may be absent.
 //   rc_qt [--config PATH] [--model NAME] [--camera SOURCE] [--gps-off] [--imu-off]
 //         [--drive hardware|simulated|off] [--fullscreen] [--screenshot FILE] [--duration SEC]
+//         + the V3 options of rc_headless (--policy, --no-pin, --roi, --record, --csv, --no-pfc)
 // Qt platform options (e.g. -platform offscreen) are passed through.
+// V3 keys: 1/2/3 policy, F hold-to-follow, T lock nearest, U unlock, click a box to lock, R ROI, G CSV, V REC, N radar.
 #include "MainWindow.h"
 
 #include "core/Log.h"
+#include "rt/CpuAffinity.h"
 
 #include <QApplication>
 #include <QTimer>
 #include <algorithm>
 #include <atomic>
 #include <csignal>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -27,6 +31,8 @@ int main(int argc, char** argv) {
     std::string configPath, model, camera, driveMode, shot;
     bool gpsOff = false, imuOff = false, fullscreen = false;
     double duration = 0;
+    rc::V3Options v3;
+    std::string v3err;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         auto next = [&](std::string& dst) { if (i + 1 < argc) dst = argv[++i]; };
@@ -42,8 +48,13 @@ int main(int argc, char** argv) {
         else if (a == "-h" || a == "--help") {
             std::puts("usage: rc_qt [--config PATH] [--model NAME] [--camera SOURCE] [--gps-off] [--imu-off]\n"
                       "             [--drive hardware|simulated|off] [--fullscreen] [--screenshot FILE] [--duration SEC]");
+            std::puts(rc::v3Usage());
             return 0;
         }
+        else if (rc::parseV3Option(argc, argv, i, v3, v3err)) {
+            if (!v3err.empty()) { std::fprintf(stderr, "%s\n", v3err.c_str()); return 2; }
+        }
+        // anything else is left to QApplication (Qt options)
     }
 
     rc::AppConfig cfg;
@@ -56,6 +67,11 @@ int main(int argc, char** argv) {
     if (gpsOff) cfg.gps.enabled = false;
     if (imuOff) cfg.imu.enabled = false;
     if (fullscreen) cfg.ui.fullscreen = true;
+    if (!rc::applyV3Options(cfg, v3, err)) {
+        std::fprintf(stderr, "%s\n", err.c_str());
+        return 2;
+    }
+    rc::rt::bootstrap(cfg.runtime, "rc_qt");   // before QApplication and AppCore start threads: they inherit the I/O core
 
     // Qt must not need a GL context: VNC sessions often have none.
     qputenv("QT_QUICK_BACKEND", "software");

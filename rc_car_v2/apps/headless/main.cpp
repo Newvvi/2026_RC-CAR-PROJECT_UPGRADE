@@ -2,8 +2,12 @@
 // Prints a status line every second; keyboard control when stdin is a terminal.
 //   W/S or Up/Down: drive (hold)   A/D or Left/Right: steer   X: centre   Space: stop
 //   +/-: speed setting   M: next AI model   Q: quit
+// V3: 1/2/3 policy MANUAL / SAFETY_STOP / PERSON_FOLLOW   F: follow deadman (hold; autorepeat keeps it alive)
+//   T: lock nearest person   U: unlock   R: ROI   C: CSV   V: video recording
 #include "app/AppCore.h"
 #include "core/Log.h"
+#include "rt/CpuAffinity.h"
+#include "telemetry/SysMonitor.h"
 
 #include <atomic>
 #include <cmath>
@@ -72,6 +76,35 @@ void usage() {
         "usage: rc_headless [--config PATH] [--model NAME] [--camera SOURCE] [--gps-off] [--imu-off]\n"
         "                   [--drive hardware|simulated|off] [--duration SEC] [--verbose]\n"
         "  SOURCE: libcamera | v4l2 | synthetic | file:PATH | none");
+    std::puts(rc::v3Usage());
+}
+
+// V3 part of the status line: policy, AEB, tracks, target, end-to-end latency, CPU, temperature, throttling.
+std::string statusLineV3(const rc::SystemSnapshot& s) {
+    using rc::telemetry::Stage;
+    char buf[384];
+    const auto& w = s.world;
+    std::string pfc = "off";
+    if (s.pfc) {
+        char t[160];
+        const rc::fusion::TrackOut* tg = w.lockedId ? w.find(w.lockedId) : nullptr;
+        char tgt[48] = "-";
+        if (tg && (tg->flags & rc::fusion::kTrkGround)) std::snprintf(tgt, sizeof(tgt), "#%u %.1fm", tg->id, tg->range);
+        else if (tg) std::snprintf(tgt, sizeof(tgt), "#%u", tg->id);
+        std::snprintf(t, sizeof(t), "%s/%s aeb=%s trk=%d tgt=%s v=%.2f%s", rc::fusion::toString(w.policy),
+                      rc::fusion::toString(w.follow), rc::fusion::toString(w.aeb), static_cast<int>(w.count), tgt,
+                      static_cast<double>(w.ego.v), w.reason[0] ? (std::string(" \"") + w.reason + "\"").c_str() : "");
+        pfc = t;
+    }
+    const auto& e2e = s.stages[static_cast<std::size_t>(Stage::E2ESensor)];
+    std::string cpu;
+    for (int i = 0; i < s.sys.nCpu; ++i)
+        cpu += (i ? "/" : "") + std::to_string(static_cast<int>(s.sys.cpuPct[static_cast<std::size_t>(i)] + 0.5f));
+    std::snprintf(buf, sizeof(buf), " PFC[%s] e2e=%.0fms CPU[%s] %.1fC THR[%s]%s%s", pfc.c_str(),
+                  e2e.count ? static_cast<double>(e2e.ema) : 0.0, cpu.c_str(), static_cast<double>(s.sys.tempC),
+                  rc::telemetry::describeThrottled(s.sys.throttled).c_str(), s.roi ? " ROI" : "",
+                  s.telemetry.empty() ? "" : (" " + s.telemetry).c_str());
+    return buf;
 }
 
 std::string statusLine(const rc::SystemSnapshot& s) {
@@ -98,9 +131,10 @@ std::string statusLine(const rc::SystemSnapshot& s) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    std::string configPath, model, camera, driveMode;
+    std::string configPath, model, camera, driveMode, v3err;
     bool gpsOff = false, imuOff = false;
     double duration = 0.0;
+    rc::V3Options v3;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         auto next = [&](std::string& dst) {
@@ -119,6 +153,9 @@ int main(int argc, char** argv) {
         else if (a == "--duration") { std::string d; next(d); duration = std::atof(d.c_str()); }
         else if (a == "--verbose") rc::setLogLevel(rc::LogLevel::Debug);
         else if (a == "-h" || a == "--help") { usage(); return 0; }
+        else if (rc::parseV3Option(argc, argv, i, v3, v3err)) {
+            if (!v3err.empty()) { std::fprintf(stderr, "%s\n", v3err.c_str()); return 2; }
+        }
         else { std::fprintf(stderr, "unknown option %s\n", a.c_str()); usage(); return 2; }
     }
 
@@ -134,6 +171,11 @@ int main(int argc, char** argv) {
     if (!driveMode.empty()) cfg.drive.mode = driveMode;
     if (gpsOff) cfg.gps.enabled = false;
     if (imuOff) cfg.imu.enabled = false;
+    if (!rc::applyV3Options(cfg, v3, err)) {
+        std::fprintf(stderr, "%s\n", err.c_str());
+        return 2;
+    }
+    rc::rt::bootstrap(cfg.runtime, "rc_headless");   // before any thread: later threads inherit the I/O core
 
     struct sigaction sa{};
     sa.sa_handler = onSignal;
@@ -146,7 +188,18 @@ int main(int argc, char** argv) {
     rc::AppCore core(cfg);
     core.start();
     Keys keys;
-    if (keys.active()) std::puts("keys: W/S drive  A/D steer  X centre  SPACE stop  +/- speed  M model  Q quit");
+    if (keys.active()) {
+        std::puts("keys: W/S drive  A/D steer  X centre  SPACE stop  +/- speed  M model  Q quit");
+        if (core.pfc())
+            std::puts("V3:   1/2/3 MANUAL/SAFETY_STOP/PERSON_FOLLOW  F follow (hold)  T lock  U unlock  R ROI  G CSV  V REC");
+    }
+    rc::PfcLoop* pfc = core.pfc();
+    // A terminal has no key-up. F renews the 400 ms deadman lease on every key (repeat), so the car stops within
+    // ~0.4 s of release (the start may stutter until key repeat begins). W is the forward intent for the AEB
+    // release rule; it is kept generous (1 s > initial repeat delay) so a key held through an AEB event never
+    // reads as released.
+    auto lastW = rc::Clock::time_point{};
+    const auto keyHeld = [](rc::Clock::time_point t) { return t != rc::Clock::time_point{} && rc::secondsSince(t) < 1.0; };
 
     const auto t0 = rc::Clock::now();
     auto lastPrint = t0;
@@ -157,12 +210,21 @@ int main(int argc, char** argv) {
         vehicle.heartbeat();
         const int k = keys.read(20);
         switch (k) {
-            case 'w': case 'W': vehicle.drive(+1); break;
-            case 's': case 'S': vehicle.drive(-1); break;
-            case 'a': case 'A': vehicle.steerBy(-vehicle.config().steerStep); break;
-            case 'd': case 'D': vehicle.steerBy(+vehicle.config().steerStep); break;
-            case 'x': case 'X': vehicle.steerCenter(); break;
-            case ' ': vehicle.stop(); break;
+            case 'w': case 'W': if (pfc) pfc->notifyManualInput(); lastW = rc::Clock::now(); vehicle.drive(+1); break;
+            case 's': case 'S': if (pfc) pfc->notifyManualInput(); vehicle.drive(-1); break;
+            case 'a': case 'A': if (pfc) pfc->notifyManualInput(); vehicle.steerBy(-vehicle.config().steerStep); break;
+            case 'd': case 'D': if (pfc) pfc->notifyManualInput(); vehicle.steerBy(+vehicle.config().steerStep); break;
+            case '1': if (pfc) pfc->requestPolicy(rc::fusion::PolicyMode::Manual); break;
+            case '2': if (pfc) pfc->requestPolicy(rc::fusion::PolicyMode::SafetyStop); break;
+            case '3': if (pfc) pfc->requestPolicy(rc::fusion::PolicyMode::PersonFollow); break;
+            case 'f': case 'F': if (pfc) pfc->setDeadman(true); break;
+            case 't': case 'T': if (pfc) pfc->lockNearest(); break;
+            case 'u': case 'U': if (pfc) pfc->unlock(); break;
+            case 'r': case 'R': core.setRoi(!core.roiEnabled()); break;
+            case 'g': case 'G': core.telemetry().setCsv(!core.telemetry().csvOn()); break;
+            case 'v': case 'V': core.telemetry().setRecording(!core.telemetry().recordingOn()); break;
+            case 'x': case 'X': if (pfc) pfc->notifyManualInput(); vehicle.steerCenter(); break;
+            case ' ': if (pfc) pfc->notifyManualInput(); vehicle.stop(); break;
             case '+': case '=': vehicle.changeSpeedSetting(+vehicle.config().speedStep); break;
             case '-': case '_': vehicle.changeSpeedSetting(-vehicle.config().speedStep); break;
             case 'm': case 'M':
@@ -174,9 +236,11 @@ int main(int argc, char** argv) {
             case 'q': case 'Q': g_stop = true; break;
             default: break;
         }
+        if (pfc) pfc->setForwardHeld(keyHeld(lastW));
         if (rc::secondsSince(lastPrint) >= 1.0) {
             lastPrint = rc::Clock::now();
-            std::printf("%s\n", statusLine(core.snapshot()).c_str());
+            const rc::SystemSnapshot snap = core.snapshot();
+            std::printf("%s%s\n", statusLine(snap).c_str(), statusLineV3(snap).c_str());
             std::fflush(stdout);
         }
         if (duration > 0 && rc::secondsSince(t0) >= duration) break;

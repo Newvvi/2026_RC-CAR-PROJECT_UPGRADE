@@ -62,4 +62,20 @@ private:
     QComboBox* models_;
     QPushButton *fwd_, *rev_;
     QTimer *controlTimer_, *refreshTimer_;
+
+    // ---- V3: policy, follow deadman, target lock, ROI/CSV/REC toggles, stage status bar
+    void notifyManual();   // manual drive/steer input: ends (or cancels) PERSON_FOLLOW
+    void setPolicy(rc::fusion::PolicyMode m);
+    void lockAt(QPointF framePx);
+    void refreshV3(const rc::SystemSnapshot& s, bool distValid, QString& info);
+    QComboBox* policy_ = nullptr;
+    QPushButton *followBtn_ = nullptr, *roiBtn_ = nullptr, *csvBtn_ = nullptr, *recBtn_ = nullptr, *radarBtn_ = nullptr;
+    QLabel *mode_ = nullptr, *stats_ = nullptr;
+    bool followKey_ = false, followReleasePending_ = false;   // F held (same debounce as hold-to-drive)
+    bool followBtnArmed_ = false;   // pressed while the window was active; releaseAll() disarms it
+    Tp followUntil_{}, followReleaseAt_{};
+    // Physical forward key (hold mode) for the AEB release rule. Not held_: that drops when a blocked drive fails.
+    bool fwdKey_ = false, fwdKeyReleasePending_ = false;
+    Tp fwdKeyUntil_{}, fwdKeyReleaseAt_{};
+    rc::fusion::WorldState world_;   // last refresh, for click-to-lock
 };
