@@ -26,10 +26,12 @@ struct RobotHatConfig {
     double servoMinPulseUs = 500.0, servoMaxPulseUs = 2500.0;
     bool servoReversed = false;
     // Camera pan/tilt servos (Robot HAT servo timer, channels P0..P3). Angle space = servo command angle
-    // (same convention as steering); the legacy build used P0 centre -80 and P1 centre 0.
-    int panChannel = 0, tiltChannel = 1;
-    double panMin = -90.0, panMax = 20.0, panCenter = -80.0;
-    double tiltMin = -35.0, tiltMax = 65.0, tiltCenter = 0.0;
+    // (same convention as steering). Defaults = bench 2026-12-06 (SPEC §12, config drive.mount): P1 = pan,
+    // P0 = tilt, front = -80 on both; pan above about -35 hits the mechanical stop. The legacy build's
+    // labels (P0 = pan, P1 = tilt centre 0) were wrong.
+    int panChannel = 1, tiltChannel = 0;
+    double panMin = -90.0, panMax = -35.0, panCenter = -80.0;
+    double tiltMin = -90.0, tiltMax = -30.0, tiltCenter = -80.0;
     bool panReversed = false, tiltReversed = false;
     double mountStep = 2.0;
     // Direction of travel in angle space: +1 means a larger angle moves the camera right (pan) / up (tilt).
