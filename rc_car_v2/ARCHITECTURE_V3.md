@@ -729,7 +729,7 @@ void setForwardInhibit(const std::string& src, bool on, const std::string& reaso
 void setOwner(CmdOwner);                            // owner가 아닌 쪽의 이동 명령은 거부. stop과 emergencyStop은 항상 허용
 ```
 - 기존 20 ms 워치독 tick이 필요한 named heartbeat 타임아웃을 함께 검사한다.
-- PFC가 멈추면 heartbeat 700 ms와 `driveAt` lease 600 ms 가운데 먼저 끝나는 쪽이 차를 세운다.
+- PFC가 멈추면 `pfc` heartbeat 250 ms(`control.heartbeat_ms`, 범위 60–2000)와 `driveAt` lease 600 ms 가운데 먼저 끝나는 쪽이 차를 세운다. 700 ms는 `ui` heartbeat(`drive.heartbeat_timeout_ms`) 값이다.
 
 ### 6.4 목표 4: v2 모델 전체 지원과 적응형 런타임
 
@@ -829,7 +829,7 @@ void setOwner(CmdOwner);                            // owner가 아닌 쪽의 �
 |---|---|---|---|
 | 카메라 정지 또는 분리 | stall 1500 ms (기존) | Fault → `camera` inhibit (기존), PF 종료 | test_no_hardware, test_policy_modes |
 | AI 정지 또는 swap 실패 | DetBatch가 300 ms 이상 없음 | `perception` 전진 inhibit, 트랙 coast 후 만료, swap 롤백 | test_controller_safety |
-| PFC 정지 | `pfc` heartbeat 700 ms, lease 600 ms | 기존 워치독이 정지 | test_vehicle_autonomy |
+| PFC 정지 | `pfc` heartbeat 250 ms(`control.heartbeat_ms`), lease 600 ms | 기존 워치독이 정지 | test_vehicle_autonomy |
 | GUI 정지 | `ui` heartbeat 700 ms (기존) | 정지 (기존) | test_vehicle |
 | IMU Fault | 기존 failLimit | Ego는 명령 모델과 GPS로, CMC 끔, σ_v 증가 → AEB 여유 증가 | test_ego_estimator |
 | GPS 없음 | NO_GPS (기존) | Ego는 GPS 없이, MiniMap은 RADAR | test_gps_hotplug |
@@ -989,7 +989,7 @@ void setOwner(CmdOwner);                            // owner가 아닌 쪽의 �
   "fusion":   { "imu_rate_hz": 50, "lia_axis": "+x",
                 "speed_model": { "deadband_pct": 10, "mps_per_pct": 0.0 },
                 "zupt": { "cmd_zero_ms": 300, "gyro_dps": 2.0 }, "gps_speed_min_mps": 0.5 },
-  "control":  { "default_policy": "MANUAL",
+  "control":  { "default_policy": "MANUAL", "heartbeat_ms": 250,
                 "follow": { "distance_m": 1.5, "stop_distance_m": 0.8, "max_speed_pct": 35,
                             "kp": 20, "kd": 8, "accel_pct_per_s": 40, "hold_to_run": true, "lost_timeout_ms": 500 },
                 "aeb":    { "corridor_half_width_m": 0.25, "max_range_m": 4.0, "ttc_s": 1.0,
