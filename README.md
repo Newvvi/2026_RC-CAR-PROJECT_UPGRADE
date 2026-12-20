@@ -6,7 +6,7 @@
 
 | 항목 | 상태 |
 |---|---|
-| RC카 탑재 모델 | `S1_HN2 320×240 FP32` (Pi 4 약 74 ms) · 2026-12-06 TAIL004에서 교체 |
+| RC카 탑재 모델 | `S1_HN2 320×240 FP32` (Pi 4 약 74 ms) · 실차에는 2026-11-25부터 S1_HN2 INT8, 2026-12-06 rc_car_v2 기본을 TAIL004에서 S1_HN2 FP32(zoo)로 확정 |
 | 다음 탑재 후보 | **rc_detector v2 B (`p3_kd_B_s1`)**: Pi 4 58.6 ms, 모든 평가셋에서 S1_HN2보다 mAP 높음(test +0.072), KPI 10/12 · 차 등록 완료(12-13, 비활성), 전환은 실차 확인 뒤 |
 | RC카 런타임 | [`rc_car_v2/`](./rc_car_v2/): 하드웨어 독립 C++ 런타임 + Qt UI ([`SPEC.md`](./SPEC.md)) |
 
@@ -18,7 +18,7 @@
 | 2026-12-10 ~ 12 | detector v2 Phase 2b 본학습(100 epoch), 후보 C·B 선정 | [`PHASE2B_REPORT.md`](./rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/PHASE2B_REPORT.md) |
 | 2026-12-08 ~ 10 | detector v2 시작: Pi 4 지연 지도, 기준선, Phase 1 스크리닝, Phase 2a 옵티마이저 점검(AdamW) | [연구 폴더 README](./rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/) |
 | 2026-12-08 | 수업 자료 선생님 모델과 같은 조건 비교: mAP 2.8배, 1.8배 빠름, 9분의 1 크기 | [`TEACHER_BASELINE.md`](./rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/TEACHER_BASELINE.md) |
-| 2026-12-06 | Pi 4 모델 21종 재비교, RC카 모델을 S1_HN2로 교체, 모델 Zoo와 재학습 가이드 | [`2026-12-06_pi4-model-zoo`](./rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/) |
+| 2026-12-06 | Pi 4 모델 21종 재비교, rc_car_v2 기본 모델을 S1_HN2 FP32로 확정(실차 S1_HN2 INT8은 11-25부터), 모델 Zoo와 재학습 가이드 | [`2026-12-06_pi4-model-zoo`](./rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/) |
 | 2026-12-06 | RC카 런타임 v2 (Phase 1 코어, Phase 2 Qt UI, Phase 3 모델 선택) | [`rc_car_v2/`](./rc_car_v2/) · [`SPEC.md`](./SPEC.md) |
 | 2026-11-25 | 회고: 의사결정 기록, R46 오류 분석, 개인 개발 로드맵 | [`06_retrospective`](./rc-car-person-detection/06_retrospective/) · [`07_post-project`](./rc-car-person-detection/07_post-project/) |
 | 2026-08-06 ~ 08-21 | 팀 프로젝트: 개발, 실험, 경량화, 릴리스(TAIL004) | [`rc-car-person-detection/`](./rc-car-person-detection/) `01` ~ `05` |
