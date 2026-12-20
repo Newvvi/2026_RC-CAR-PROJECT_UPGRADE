@@ -39,8 +39,8 @@ CLI overrides: `--config PATH`, `--model NAME`, `--camera SPEC`, `--gps-off`, `-
 
 ## 4. AI pipeline
 `Preprocess (letterbox, color, scale) → IInferenceEngine (OrtEngine | NullEngine) → Decoder (by output_format) → NMS → unletterbox → GroundProjector (homography, meters)`
-- Default model: **TAIL004** (`person_detector_tail004_int8.onnx`, input `images` [1,3,336,448] RGB 0–1, pad 114; outputs `boxes` [1,N,4] xyxy, `scores` [1,N]).
-- Registry keeps `s1_hn2_320` (currently deployed) for A/B.
+- Default model (since §16, 2026-12-06): **`s1_hn2_320`** (zoo `s1_hn2_320x240_fp32.onnx`, input [1,3,240,320] RGB 0–1, letterbox pad 114; outputs `boxes` [1,N,4] xyxy, `scores` [1,N]; conf 0.30). Candidate `rc_v2_B_320` (detector v2 B, conf 0.25) is registered but not active.
+- Registry keeps TAIL004 (`person_detector_tail004_int8.onnx`, [1,3,336,448], the Phase 1 default) and `r46_fp32_reference` for A/B.
 - Optional `sha256` check per model (Phase 3).
 - `rc_bench`: per-model mean/p50/p95 latency on synthetic or image input.
 
@@ -129,7 +129,7 @@ Method: `rc_bench` (new: `--onnx`, `--provider`, `--threads`, `--images`, `--ref
 - **INT8 is slower than FP32** on this CPU: 320x240 results20 +40 % (QDQ), 448x336 tail004 +5 %. Threads: 2->3 gives -12 %, 3->4 only -3 %, so 3 leaves one core for camera/Qt/GPS/IMU. `ondemand` vs `performance` governor: no difference under sustained load (150.7 vs 150.6 ms).
 - p50 ms @3 threads, CPU EP: r46 FP32 448x336 150 / tail004 158 / tail006 160 / q3q4 156; results20 FP32 320x240 74 (INT8 106); S1_HN2 FP32 77 (INT8 81); results27 640x480 FP32 319 (INT8 313).
 - Live-scene agreement (20 camera frames, 1 person indoors, ref = r46 FP32, conf 0.25; matching IoU>=0.5): tail004 / tail006 = FP32 (TP2 FP0 FN0), q3q4 TP2 FP1; 320x240 models miss the person (FN2) and results20 INT8 gives 20 FP; results27 640 FP14. Indoor close-up is out of the training domain (outdoor playground) so only 2/20 frames fire; ground-truth mAP is not re-measurable (no datasets in repo). Note 320 models were run with the letterbox template (s1 is deployed with stretch).
-- **Applied**: `ai.active_model = r46_fp32_reference`, `runtime {provider: cpu, intra_threads: 3}` on all models. ~6.7 FPS (150 ms). Fast fallback for >12 FPS: S1_HN2 FP32 320x240 (74 ms), accuracy lower. Model cards: R46 mAP50:95 0.262 / AP50 0.561 / recall 0.413.
+- **Applied** (superseded by §16: active model is now `s1_hn2_320`): `ai.active_model = r46_fp32_reference`, `runtime {provider: cpu, intra_threads: 3}` on all models. ~6.7 FPS (150 ms). Fast fallback for >12 FPS: S1_HN2 FP32 320x240 (74 ms), accuracy lower. Model cards: R46 mAP50:95 0.262 / AP50 0.561 / recall 0.413.
 
 ## 16. Phase 3b: model zoo and car model selection (2026-12-06)
 Full write-up: `rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/` (README = ranking and usage, RETRAINING_GUIDE = redesign facts, manifest.json, results/, tools/).
