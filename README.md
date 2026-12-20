@@ -8,12 +8,13 @@
 |---|---|
 | RC카 탑재 모델 | `S1_HN2 320×240 FP32` (Pi 4 약 74 ms) · 실차에는 2026-11-25부터 S1_HN2 INT8, 2026-12-06 rc_car_v2 기본을 TAIL004에서 S1_HN2 FP32(zoo)로 확정 |
 | 다음 탑재 후보 | **rc_detector v2 B (`p3_kd_B_s1`)**: Pi 4 58.6 ms, 모든 평가셋에서 S1_HN2보다 mAP 높음(test +0.072), KPI 10/12 · 차 등록 완료(12-13, 비활성), 전환은 실차 확인 뒤 |
-| RC카 런타임 | [`rc_car_v2/`](./rc_car_v2/): 하드웨어 독립 C++ 런타임 + Qt UI ([`SPEC.md`](./SPEC.md)) |
+| RC카 런타임 | [`rc_car_v2/`](./rc_car_v2/): 하드웨어 독립 C++ 런타임 + Qt UI ([`SPEC.md`](./SPEC.md)). **V3 코어(AEB `SAFETY_STOP`, `PERSON_FOLLOW`, 50 Hz PFC, 코어 고정)를 12-13 main에 병합**([`ARCHITECTURE_V3.md`](./rc_car_v2/ARCHITECTURE_V3.md)). `--drive simulated`로만 검증, 실차 바닥 보정·Step 3 시험 전 ([`HARDWARE_SETUP.md`](./rc_car_v2/HARDWARE_SETUP.md)) |
 
 ## 최근 기록 (최신순)
 
 | 날짜 | 내용 | 바로가기 |
 |---|---|---|
+| 2026-12-13 | **RC카 런타임 V3 코어 병합**(`13d4b62`): AEB·사람 추종·PFC 루프·코어 고정, 하드웨어 연결 가이드 | [`ARCHITECTURE_V3.md`](./rc_car_v2/ARCHITECTURE_V3.md) · [`HARDWARE_SETUP.md`](./rc_car_v2/HARDWARE_SETUP.md) |
 | 2026-12-13 | **detector v2 Phase 3 완료**: KD + seed 2 평가로 최종 모델 B 선정, 운영 임계값 0.25, Pi 4 최종 벤치 | [`FINAL_REPORT.md`](./rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md) · [`PHASE3_REPORT.md`](./rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/PHASE3_REPORT.md) |
 | 2026-12-10 ~ 12 | detector v2 Phase 2b 본학습(100 epoch), 후보 C·B 선정 | [`PHASE2B_REPORT.md`](./rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/PHASE2B_REPORT.md) |
 | 2026-12-08 ~ 10 | detector v2 시작: Pi 4 지연 지도, 기준선, Phase 1 스크리닝, Phase 2a 옵티마이저 점검(AdamW) | [연구 폴더 README](./rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/) |
