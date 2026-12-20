@@ -986,8 +986,7 @@ void setOwner(CmdOwner);                            // owner가 아닌 쪽의 �
                 "roi": { "mode": "off", "pattern": [1, 1, 0], "size": [320, 240], "max_full_gap_ms": 150 } },
   "tracker":  { "n_init": 2, "max_age_ms": 700, "iou_high": 0.2, "iou_low": 0.5,
                 "new_track_margin": 0.05, "foot_sigma_k": 1.48, "control_fresh_ms": 300 },
-  "fusion":   { "imu_rate_hz": 50, "lia_axis": "+x",
-                "speed_model": { "deadband_pct": 10, "mps_per_pct": 0.0 },
+  "fusion":   { "speed_model": { "deadband_pct": 10, "mps_per_pct": 0.0 },
                 "zupt": { "cmd_zero_ms": 300, "gyro_dps": 2.0 }, "gps_speed_min_mps": 0.5 },
   "control":  { "default_policy": "MANUAL", "heartbeat_ms": 250,
                 "follow": { "distance_m": 1.5, "stop_distance_m": 0.8, "max_speed_pct": 35,
@@ -998,6 +997,8 @@ void setOwner(CmdOwner);                            // owner가 아닌 쪽의 �
   "telemetry": { "csv_hz": 10, "dir": "~/rc_logs", "record_video": false, "video_bitrate": 2000000 }
 }
 ```
+
+IMU 주기와 전방 축은 `fusion`이 아니라 기존 `imu` 블록의 `imu.poll_hz`(기본 50)와 `imu.forward_axis`(기본 `"+y"`) 하나로만 설정한다.
 
 `mps_per_pct`와 `wheelbase_m`가 0이면 미보정 상태다. 이 상태에서 PERSON_FOLLOW는 진입을 거부하고 보정 절차를 안내한다.
 
