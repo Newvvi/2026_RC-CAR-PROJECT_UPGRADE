@@ -257,6 +257,8 @@ bool loadAppConfig(const std::string& path, AppConfig& c, std::string& error) {
     p.footSigmaK = tr["foot_sigma_k"].num(p.footSigmaK);
 
     const Json& fu = j["fusion"];
+    c.imu.pollHz = fu["imu_rate_hz"].integer(c.imu.pollHz);
+    c.imu.forwardAxis = fu["lia_axis"].str(c.imu.forwardAxis);
     p.ego.deadbandPct = fu["speed_model"]["deadband_pct"].num(v.speedMin);
     p.ego.mpsPerPct = fu["speed_model"]["mps_per_pct"].num(p.ego.mpsPerPct);
     p.ego.zuptHoldMs = fu["zupt"]["cmd_zero_ms"].integer(p.ego.zuptHoldMs);
