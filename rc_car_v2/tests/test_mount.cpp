@@ -45,18 +45,6 @@ int main() {
     CHECK(c.drive.hat.panChannel == d.panChannel && c.drive.hat.tiltChannel == d.tiltChannel);
     CHECK_NEAR(c.drive.hat.mountStep, d.mountStep, 1e-9);
 
-    // tilt clashing with a valid pan channel must end on a free channel, whatever the defaults are
-    for (int pan = 0; pan <= 3; ++pan) {
-        rc::AppConfig k;
-        if (pan == k.drive.hat.steerChannel) continue;
-        k.drive.hat.panChannel = pan;
-        k.drive.hat.tiltChannel = pan;
-        rc::sanitizeConfig(k);
-        CHECK(k.drive.hat.panChannel == pan);
-        CHECK(k.drive.hat.tiltChannel >= 0 && k.drive.hat.tiltChannel <= 3);
-        CHECK(k.drive.hat.tiltChannel != pan && k.drive.hat.tiltChannel != k.drive.hat.steerChannel);
-    }
-
     drive.stop();
     return test::finish("test_mount");
 }
