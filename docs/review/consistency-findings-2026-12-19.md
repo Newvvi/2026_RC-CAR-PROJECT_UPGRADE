@@ -8,10 +8,10 @@
 
 | 브랜치 | 커밋 |
 |---|---|
-| `main` (= `origin/main`) | `498f012` |
-| `origin/detector-v2/phase2b-results` | `dd39ac7` |
-| `origin/detector-v2/phase3-results` | `e59f80e` |
-| `origin/rc-v3/step2-core` | `fb6db21` |
+| `main` (= `origin/main`) | `aaf371d` |
+| `origin/detector-v2/phase2b-results` | `70a3b2b` |
+| `origin/detector-v2/phase3-results` | `bf65dae` |
+| `origin/rc-v3/step2-core` | `279bd04` |
 
 ## 범위
 
@@ -45,36 +45,36 @@
 | RC-07 | 중간 | `RobotHatConfig` 기본값은 옛 라벨(pan=P0, tilt=P1, 옛 범위)인데, 실측·config는 pan=P1, tilt=P0. sanitize·`rc_mount_test` 폴백이 이 기본값을 씀 |
 | RC-08 | 중간 | `fusion.lia_axis`/`fusion.imu_rate_hz`가 `imu.forward_axis`/`imu.poll_hz`를 조용히 덮어씀. ARCH 부록 A는 `lia_axis: "+x"`, 코드·config 기본은 `"+y"` |
 | RC-09 | 낮음 | README의 "빠른 테스트" `ctest -L unit -LE stress`는 V2 테스트 7개(레이블 없음)를 빼고, 300 s짜리 `test_model_contract`(unit;pi)는 포함 |
-| RC-10 | 낮음 | ARCHITECTURE_V3는 Step 2를 `rc-v3/step2-core`에서 진행한다고 하지만, 그 브랜치(`fb6db21`)는 main에 병합된 수정 `09e71fb`가 빠진 오래된 상태 |
+| RC-10 | 낮음 | ARCHITECTURE_V3는 Step 2를 `rc-v3/step2-core`에서 진행한다고 하지만, 그 브랜치(`279bd04`)는 main에 병합된 수정 `01ad009`가 빠진 오래된 상태 |
 | RC-11 | 낮음 | FINAL_REPORT §2의 2b 후보 C 충족 수 "9 / 12"는 조정된 small R 목표로 센 값, PHASE2B_REPORT §6은 "8 / 12"(원 목표). 기준 차이 표기가 없음 |
 
 심각도별: 높음 2 · 중간 6 · 낮음 3
 
 ## 처리 결과 (2026-12-20, 브랜치 `fix/consistency-2026-12-19`)
 
-main `498f012`(리뷰 시점과 같음)에서 모든 "확인 방법"을 다시 실행해 판정했습니다. 11개 모두 **확인됨**이었습니다. RC-07·RC-08은 사용자 결정으로 보류했고, 나머지 9개는 항목마다 커밋 하나로 고쳤습니다.
+main `aaf371d`(리뷰 시점과 같음)에서 모든 "확인 방법"을 다시 실행해 판정했습니다. 11개 모두 **확인됨**이었습니다. RC-07·RC-08은 사용자 결정으로 보류했고, 나머지 9개는 항목마다 커밋 하나로 고쳤습니다.
 
 | ID | 판정 | 상태 | 커밋 | 비고 |
 |---|---|---|---|---|
-| RC-01 | 확인됨 | 수정함 | `8a79442` | SPEC §4 기본 모델 = s1_hn2_320, §15에 "§16에서 대체됨" |
-| RC-02 | 확인됨 | 수정함 | `0469295` | README: 터미널 hold, Qt 기본 latch |
-| RC-03 | 확인됨 | 수정함 | `e515bf2` | 등록 12-13 `0135cd4`, 전환은 실차 확인 뒤. FINAL §8 라이브 칸은 그대로 빈칸 |
-| RC-04 | 확인됨 | 수정함 | `6828019` | 루트 README: 11-25 INT8 실차 배포 / 12-06 rc_car_v2 기본 FP32 확정 |
-| RC-05 | 확인됨 | 수정함 | `f95b468` | 루트 README·SPEC 머리말에 V3 병합(`13d4b62`)·HARDWARE_SETUP |
-| RC-06 | 확인됨 | 수정함 | `e6e7c3a` | 근거: 구현·config의 250 ms(`fb6db21`, Pi에서 테스트 통과). 문서를 코드에 맞춤 |
-| RC-07 | 확인됨 | 보류 | `75fcb52` → 되돌림 `5270c26` | 사용자 결정으로 보류(코드 변경, 이 PC에서 빌드·실기 확인 불가) |
-| RC-08 | 확인됨 | 보류 | `e6897d2` → 되돌림 `70f55ed` | 사용자 결정으로 보류(코드 변경, 이 PC에서 빌드 불가) |
-| RC-09 | 확인됨 | 수정함 | `7240d49` | README 명령 `-LE "stress\|pi"`. CMakeLists는 그대로 |
-| RC-10 | 확인됨 | 수정함 | `d0936dc`, `ccf7fba` | ARCH 머리말 수정, 원격 브랜치 `rc-v3/step2-core`·`detector-v2/phase2b-results`·`detector-v2/phase3-results` 2026-12-20 삭제(모두 main의 조상) |
-| RC-11 | 확인됨 | 수정함 | `2fc307f` | 충족 칸에 "(조정 목표 기준, 원 목표 C 8 / 12)" |
+| RC-01 | 확인됨 | 수정함 | `22e6eb0` | SPEC §4 기본 모델 = s1_hn2_320, §15에 "§16에서 대체됨" |
+| RC-02 | 확인됨 | 수정함 | `7e33f23` | README: 터미널 hold, Qt 기본 latch |
+| RC-03 | 확인됨 | 수정함 | `4c9c0b4` | 등록 12-13 `93d7033`, 전환은 실차 확인 뒤. FINAL §8 라이브 칸은 그대로 빈칸 |
+| RC-04 | 확인됨 | 수정함 | `6f2967d` | 루트 README: 11-25 INT8 실차 배포 / 12-06 rc_car_v2 기본 FP32 확정 |
+| RC-05 | 확인됨 | 수정함 | `14c7181` | 루트 README·SPEC 머리말에 V3 병합(`8e646e6`)·HARDWARE_SETUP |
+| RC-06 | 확인됨 | 수정함 | `ce5f07e` | 근거: 구현·config의 250 ms(`279bd04`, Pi에서 테스트 통과). 문서를 코드에 맞춤 |
+| RC-07 | 확인됨 | 보류 | `c72aec5` → 되돌림 `caf72b1` | 사용자 결정으로 보류(코드 변경, 이 PC에서 빌드·실기 확인 불가) |
+| RC-08 | 확인됨 | 보류 | `e9bb486` → 되돌림 `5044840` | 사용자 결정으로 보류(코드 변경, 이 PC에서 빌드 불가) |
+| RC-09 | 확인됨 | 수정함 | `160d1f8` | README 명령 `-LE "stress\|pi"`. CMakeLists는 그대로 |
+| RC-10 | 확인됨 | 수정함 | `341756d`, `b919b74` | ARCH 머리말 수정, 원격 브랜치 `rc-v3/step2-core`·`detector-v2/phase2b-results`·`detector-v2/phase3-results` 2026-12-20 삭제(모두 main의 조상) |
+| RC-11 | 확인됨 | 수정함 | `acf750d` | 충족 칸에 "(조정 목표 기준, 원 목표 C 8 / 12)" |
 
-`ARCHITECTURE_V3.md`의 "BNO055 속도 추정은 현재 코드에 없다" 문장은 확인할 수 없는 내용이라 삭제했습니다(`850fba3`).
+`ARCHITECTURE_V3.md`의 "BNO055 속도 추정은 현재 코드에 없다" 문장은 확인할 수 없는 내용이라 삭제했습니다(`5e6bee0`).
 
 ---
 
 ## RC-01 · 높음 · SPEC §4 기본 모델 = TAIL004 vs 실제 기본 = s1_hn2_320
 
-- 위치 (main `498f012`)
+- 위치 (main `aaf371d`)
   - `SPEC.md:42` — "Default model: **TAIL004** (`person_detector_tail004_int8.onnx`, input … [1,3,336,448] …)"
   - `SPEC.md:43` — "Registry keeps `s1_hn2_320` (currently deployed) for A/B."
   - `SPEC.md:132` (§15) — "**Applied**: `ai.active_model = r46_fp32_reference`"
@@ -102,7 +102,7 @@ main `498f012`(리뷰 시점과 같음)에서 모든 "확인 방법"을 다시 �
 ## RC-03 · 중간 · rc_v2_B_320은 이미 등록됨 vs 문서들은 "등록 승인 대기"
 
 - 위치
-  - 등록된 쪽 (main, 커밋 `0135cd4` 2026-12-13 14:52): `rc_car_v2/config/config.json:105-113` (`rc_v2_B_320`, sha256, conf 0.25, note "Registered 2026-12-13, NOT active yet"), `07_post-project/2026-12-06_pi4-model-zoo/manifest.json:162-165` (rank 6, "Registered 2026-12-13"), `models/rc_v2_B_320x240_fp32.onnx`
+  - 등록된 쪽 (main, 커밋 `93d7033` 2026-12-13 14:52): `rc_car_v2/config/config.json:105-113` (`rc_v2_B_320`, sha256, conf 0.25, note "Registered 2026-12-13, NOT active yet"), `07_post-project/2026-12-06_pi4-model-zoo/manifest.json:162-165` (rank 6, "Registered 2026-12-13"), `models/rc_v2_B_320x240_fp32.onnx`
   - 미등록이라고 하는 쪽
     - `07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md:156` — "이름은 `rc_v2_B_320`(예정)입니다. 등록과 `active_model` 전환은 사용자 승인 뒤에 하며, 날짜는 `__`입니다."
     - `FINAL_REPORT.md:3` — "차 등록과 전환(§9)은 빈칸(`__`)으로 두었습니다."
@@ -111,8 +111,8 @@ main `498f012`(리뷰 시점과 같음)에서 모든 "확인 방법"을 다시 �
     - 루트 `README.md:10` — "차 등록·전환은 승인 대기"
 - 어긋나는 점: 등록(zoo·manifest·config 추가)은 끝났고 남은 것은 라이브 확인과 `active_model` 전환뿐인데, 보고서와 README는 등록 자체가 아직이라고 적습니다. `PI_DEPLOY_GUIDE.md` §5-6("FINAL_REPORT §8·§9를 채우고 커밋")도 수행되지 않았습니다.
 - 왜 문제인지: 배포 단계가 어디까지 왔는지를 문서마다 다르게 말합니다. 다음 작업자가 등록을 중복하거나, 반대로 이미 등록된 모델을 미검증으로 오해할 수 있습니다.
-- 고칠 방향: FINAL_REPORT §9의 `__` 칸을 "등록 2026-12-13 (`0135cd4`), 전환 대기"로 채우고, PHASE3 §8·연구 README·루트 README의 문구를 "등록 완료, 전환은 라이브 확인 뒤"로 통일.
-- 확인 방법: `git show --stat 0135cd4; grep -n "rc_v2_B_320" rc_car_v2/config/config.json; grep -n "등록" README.md rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/{FINAL_REPORT,PHASE3_REPORT,README}.md`
+- 고칠 방향: FINAL_REPORT §9의 `__` 칸을 "등록 2026-12-13 (`93d7033`), 전환 대기"로 채우고, PHASE3 §8·연구 README·루트 README의 문구를 "등록 완료, 전환은 라이브 확인 뒤"로 통일.
+- 확인 방법: `git show --stat 93d7033; grep -n "rc_v2_B_320" rc_car_v2/config/config.json; grep -n "등록" README.md rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/{FINAL_REPORT,PHASE3_REPORT,README}.md`
 
 ## RC-04 · 중간 · "2026-12-06 TAIL004에서 교체" vs "S1_HN2는 11-25에 실차 배포"
 
@@ -130,7 +130,7 @@ main `498f012`(리뷰 시점과 같음)에서 모든 "확인 방법"을 다시 �
 ## RC-05 · 중간 · V3 런타임 병합이 루트 README·SPEC에 반영되지 않음
 
 - 위치 (main)
-  - 병합: 커밋 `13d4b62` "merge: V3 runtime core (rc-v3/step2-core) into main" (이후 `0042ca6`, `f259ede`, `498f012`)
+  - 병합: 커밋 `8e646e6` "merge: V3 runtime core (rc-v3/step2-core) into main" (이후 `e41e503`, `7d8b410`, `aaf371d`)
   - `rc_car_v2/README.md:35-48` — V3: 정책 `SAFETY_STOP`(AEB), `PERSON_FOLLOW`(모터를 직접 구동), 코어 고정, 텔레메트리
   - 루트 `README.md:5,11,22,31` — "지금 상태 (2026-12-13)", 런타임은 "하드웨어 독립 C++ 런타임 + Qt UI ([`SPEC.md`])", 최근 기록의 런타임 항목은 12-06 V2(Phase 1~3)까지
   - `SPEC.md:3` — "Status: Phase 1 + Phase 2 + Phase 3 done 2026-12-06 · Phase 4 (deploy) next"; SPEC 어디에도 V3·`ARCHITECTURE_V3.md` 언급 없음
@@ -193,11 +193,11 @@ main `498f012`(리뷰 시점과 같음)에서 모든 "확인 방법"을 다시 �
 
 - 위치
   - `rc_car_v2/ARCHITECTURE_V3.md:3` (main) — "Step 2 구현은 브랜치 `rc-v3/step2-core`에서 진행한다."
-  - `origin/rc-v3/step2-core` = `fb6db21`. main의 병합 `13d4b62`에는 그 다음 커밋 `09e71fb` "fix(rc_car_v2): keep camera library threads at SCHED_OTHER"가 들어 있음
-  - `origin/detector-v2/phase3-results` = `e59f80e`, `phase2b-results` = `dd39ac7`: 둘 다 main의 조상, `0135cd4`(모델 등록) 이전 상태
+  - `origin/rc-v3/step2-core` = `279bd04`. main의 병합 `8e646e6`에는 그 다음 커밋 `01ad009` "fix(rc_car_v2): keep camera library threads at SCHED_OTHER"가 들어 있음
+  - `origin/detector-v2/phase3-results` = `bf65dae`, `phase2b-results` = `70a3b2b`: 둘 다 main의 조상, `93d7033`(모델 등록) 이전 상태
 - 어긋나는 점: 문서가 가리키는 브랜치를 체크아웃하면 RT 우선순위 수정(카메라 라이브러리 스레드가 FIFO 40을 상속하던 문제)이 빠진 코드를 받습니다. 세 브랜치 모두 main과의 차이는 0이라 남겨 둘 이유도 문서에 없습니다.
 - 왜 문제인지: 실수로 옛 브랜치에서 빌드·시험할 위험. 기능 차이는 작음.
-- 고칠 방향: ARCH 머리말을 "Step 2는 `13d4b62`로 main에 병합"으로 바꾸고, 원격 브랜치는 정리하거나 README에 "병합 완료" 표시.
+- 고칠 방향: ARCH 머리말을 "Step 2는 `8e646e6`로 main에 병합"으로 바꾸고, 원격 브랜치는 정리하거나 README에 "병합 완료" 표시.
 - 확인 방법: `git merge-base --is-ancestor origin/rc-v3/step2-core origin/main && echo merged; git log --oneline origin/rc-v3/step2-core..origin/main -- rc_car_v2/src/devices/CameraService.cpp`
 
 ## RC-11 · 낮음 · 2b 후보 KPI 충족 수 9/12 vs 8/12

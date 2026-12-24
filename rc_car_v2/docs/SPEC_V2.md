@@ -3,7 +3,7 @@
 > **읽는 법 (2026-12-24 정리):** V2 런타임의 설계(§1~§8)와 단계별 측정·적용 기록(§9~§16)입니다. 기록은 날짜순이라 앞 절의 "Applied"가 뒤 절에서 바뀌기도 합니다. **최종 기본 모델은 §16의 `s1_hn2_320`** 입니다. 프로젝트는 Phase 3와 V3 코어 병합까지 하고 마무리했으며, **Phase 4(systemd·설치 스크립트)는 진행하지 않았습니다.** 처음 보는 분은 [`../README.md`](../README.md)부터 보세요.
 
 Status: Phase 1 (core) + Phase 2 (Qt UI) + Phase 3 (AI model selection) done 2026-12-06 · Phase 4 (deploy) not started, project closed 2026-12-24 · Target: Raspberry Pi 4B (aarch64, Debian 13, g++ 14, OpenCV 4.10, CMake 3.31)
-V3 (2026-12-13): the V3 runtime core (AEB `SAFETY_STOP`, `PERSON_FOLLOW`, 50 Hz PFC loop, core pinning) is merged into main (`13d4b62`); its design is [`ARCHITECTURE_V3.md`](ARCHITECTURE_V3.md), hardware bring-up [`HARDWARE_SETUP.md`](HARDWARE_SETUP.md). Verified with `--drive simulated` only; Step 3 (on-floor tests) was not carried out. This SPEC covers V2.
+V3 (2026-12-13): the V3 runtime core (AEB `SAFETY_STOP`, `PERSON_FOLLOW`, 50 Hz PFC loop, core pinning) is merged into main (`8e646e6`); its design is [`ARCHITECTURE_V3.md`](ARCHITECTURE_V3.md), hardware bring-up [`HARDWARE_SETUP.md`](HARDWARE_SETUP.md). Verified with `--drive simulated` only; Step 3 (on-floor tests) was not carried out. This SPEC covers V2.
 Base architecture: `legacy/personal_opt_v2_2026-11-09` · Calibration data from `legacy/team_deployed_2026-11-25`
 
 ## 1. Goals
