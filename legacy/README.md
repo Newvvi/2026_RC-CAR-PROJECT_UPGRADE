@@ -1,4 +1,4 @@
-# legacy_pi_qt_gps
+# legacy
 
 Snapshot of source code found on the Raspberry Pi (`H2Au1`, aarch64) on 2026-12-06. Originals on the Pi were left untouched.
 

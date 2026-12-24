@@ -2,7 +2,7 @@
 
 Status: Phase 1 (core) + Phase 2 (Qt UI) + Phase 3 (AI model selection) done 2026-12-06 · Phase 4 (deploy) next · Target: Raspberry Pi 4B (aarch64, Debian 13, g++ 14, OpenCV 4.10, CMake 3.31)
 V3 (2026-12-13): the V3 runtime core (AEB `SAFETY_STOP`, `PERSON_FOLLOW`, 50 Hz PFC loop, core pinning) is merged into main (`13d4b62`); its design is `rc_car_v2/ARCHITECTURE_V3.md`, hardware bring-up `rc_car_v2/HARDWARE_SETUP.md`. Verified with `--drive simulated` only; Step 3 (on-floor tests) is next. This SPEC covers V2.
-Base architecture: `legacy_pi_qt_gps/opt_v2_2026-11-09` · Calibration data from `legacy_pi_qt_gps/current_2026-11-25`
+Base architecture: `legacy/personal_opt_v2_2026-11-09` · Calibration data from `legacy/team_deployed_2026-11-25`
 
 ## 1. Goals
 | # | Goal | Acceptance |

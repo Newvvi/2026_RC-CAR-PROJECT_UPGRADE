@@ -31,7 +31,7 @@
 | [`rc-car-person-detection/`](./rc-car-person-detection/) | 사람 탐지 AI 파트 전체 기록: 데이터, 모델 설계, 학습 실험, 경량화, 릴리스, 회고, 이후 개인 개발 |
 | [`rc_car_v2/`](./rc_car_v2/) | 하드웨어 독립 RC카 런타임 (C++, Qt6, ONNX Runtime). 설계는 [`SPEC.md`](./SPEC.md) |
 | [`rc_car_cpp/`](./rc_car_cpp/) | 원본 협업 저장소(`GGulBe/rc-car-project`)에서 가져온 하드웨어 드라이버 C++ 코드 (모터, PWM, GPIO, IMU) |
-| [`legacy_pi_qt_gps/`](./legacy_pi_qt_gps/) | 2026-12-06 Pi에서 가져온 기존 소스 스냅샷 (원본은 수정하지 않음) |
+| [`legacy/`](./legacy/) | 2026-12-06 Pi에서 가져온 기존 소스 스냅샷 (원본은 수정하지 않음) |
 
 ## RC Car Person Detection
 
