@@ -95,7 +95,6 @@ GPS는 실행 중에 꽂아도 인식합니다(`/dev/ttyACM*`, `/dev/ttyUSB*`, `
 | `r46_fp32_reference` | R46 448×336 | 145 ms | 0.20 |
 | `tail004` | TAIL004 448×336 INT8 | 155 ms | 0.20 |
 | `r33_576` | R33 576×432 (카메라 640×480 필요) | 248 ms | 0.20 |
-| `teacher_class`, `teacher_class_fixed` | 선생님 모델 (비교 전용) | 136~139 ms | 0.31 |
 
 모델 파일은 [모델 Zoo](../rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/)와 [팀 릴리스](../rc-car-person-detection/05_final-release/2026-08-20_tail004/) 폴더에서 불러옵니다. 새 모델은 `ai.models`에 항목을 추가하고, 추가 `.onnx` 파일은 `models/`(git 제외)에 둡니다.
 
