@@ -103,7 +103,7 @@
         "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
       },
       "rc_v2_B_320": {
-        "// note": "detector v2 final model B (p3_kd_B_s1, Phase 3 KD): Pi4 58.6 ms / 17.1 FPS, E1 mAP50:95 0.325, E3 0.259, T 0.318. Registered 2026-12-13, NOT active yet: confirm conf on the live car first (fallback 0.30). See 07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md",
+        "// note": "detector v2 final model B (p3_kd_B_s1, Phase 3 KD): Pi4 58.6 ms / 17.1 FPS, E1 mAP50:95 0.325, E3 0.259, T 0.318. Registered 2026-12-13, not the default. Checked live on the car at home (no numbers recorded); if false positives bother, try conf 0.30. See 07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md",
         "path": "../../rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/models/rc_v2_B_320x240_fp32.onnx",
         "sha256": "035453c6e1a08c9d7972ce96935986f78929844ffbdd00868418100d0b0c290d",
         "input": { "width": 320, "height": 240, "from_model": true },
@@ -127,26 +127,6 @@
         "input": { "width": 576, "height": 432, "from_model": true },
         "preprocess": { "letterbox": true, "pad": 114, "color": "rgb", "interpolation": "linear" },
         "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.20, "nms": 0.5, "max_det": 100 },
-        "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
-      },
-      "teacher_class": {
-        "// note": "COMPARISON ONLY: class reference model (teacher notebook person_detector.pth), decode as written in the notebook (w,h = exp). Stretch resize like its training. See 07_post-project/2026-12-06_pi4-model-zoo/TEACHER_BASELINE.md",
-        "path": "../../rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/models/teacher_320x240_fp32.onnx",
-        "sha256": "419b565a837d89c5b3038c44a3657cd673eb35c7d59a1fcfc697caf227754a75",
-        "expected_n": 300,
-        "input": { "width": 320, "height": 240, "from_model": true },
-        "preprocess": { "letterbox": false, "color": "rgb", "interpolation": "linear" },
-        "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.31, "nms": 0.5, "max_det": 100 },
-        "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
-      },
-      "teacher_class_fixed": {
-        "// note": "COMPARISON ONLY: same teacher weights, w,h decode matched to its loss (sigmoid). Shows how much of the gap is the decode bug vs the model",
-        "path": "../../rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/models/teacher_fixed_320x240_fp32.onnx",
-        "sha256": "b51883c58ad53378030609e1cd858f1b1d530013fb6a8d3a6728094f1af5469e",
-        "expected_n": 300,
-        "input": { "width": 320, "height": 240, "from_model": true },
-        "preprocess": { "letterbox": false, "color": "rgb", "interpolation": "linear" },
-        "postprocess": { "format": "boxes_scores_xyxy", "conf": 0.31, "nms": 0.5, "max_det": 100 },
         "runtime": { "provider": "cpu", "intra_threads": 3, "inter_threads": 1, "spin": false }
       }
     }

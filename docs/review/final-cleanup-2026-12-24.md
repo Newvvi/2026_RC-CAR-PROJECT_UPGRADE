@@ -59,10 +59,16 @@
 
 - 문서의 내부 링크: `legacy/`의 팀 원문을 빼고 모두 열림
 - 차량 프로그램: x86 리눅스에서 빌드(Qt 포함), 테스트 20개 통과
-- `config.json`의 모델 8개: 파일이 있고 SHA-256이 맞음
+- `config.json`의 모델: 파일이 있고 SHA-256이 맞음
 - 첫 화면의 수치: 원본 평가 파일(`results/eval/*.jsonl`, `pi4_latency.csv`, `summary.csv`)과 일치
 
 ## 5. 남겨 둔 것
 
 - **코드 문제 2건 (RC-07, RC-08):** 실제 기기 확인이 필요해 보류한 상태 그대로입니다. [점검 기록](consistency-findings-2026-12-19.md)과 [`rc_car_v2` 안내](../../rc_car_v2/README.md#알려진-문제)에 있습니다.
 - **학교 결과 ZIP 6개 (258 MB):** 저장소 용량의 대부분입니다. R32~R37의 유일한 checkpoint가 들어 있어 지우지 않았습니다.
+
+## 6. 확인 후 반영한 것 (2026-12-25)
+
+- **선생님 모델 비공개:** 수업에서 받은 모델이라 `teacher_320x240_fp32.onnx`, `teacher_fixed_320x240_fp32.onnx`와 `config.json`의 항목 2개를 뺐습니다. 비교 수치는 [`TEACHER_BASELINE.md`](../../rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/TEACHER_BASELINE.md)에 남겼습니다.
+- **모델 B:** 집에서 차에 올려 동작을 확인한 사실을 반영했습니다. 수치 기록은 없고, 기본 모델은 S1_HN2 그대로입니다.
+- **전시회 자료:** 개인 사진이 많아 파일은 넣지 않고 진행 기록만 남깁니다.

@@ -11,6 +11,6 @@
 | 시점 | 모델 | 문서 |
 |---|---|---|
 | 2026-12-06 | 차의 기본 모델을 `S1_HN2` 320×240 FP32로 정함 (TAIL004보다 2배 빠르고 Recall이 높음) | [모델 Zoo](../07_post-project/2026-12-06_pi4-model-zoo/) |
-| 2026-12-13 | 새로 설계한 v2 모델 B를 완성하고 차 설정에 등록 (기본 전환은 하지 않음) | [v2 최종 보고서](../07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md) |
+| 2026-12-13 | 새로 설계한 v2 모델 B를 완성하고 차 설정에 등록. 집에서 차로 시연 (기본 전환은 하지 않음) | [v2 최종 보고서](../07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md) |
 
 릴리스 폴더는 기록을 위해 덮어쓰지 않았습니다. 실험 과정과 탈락 후보는 [`02_training-experiments`](../02_training-experiments/), 경량화 비교는 [`03_lightweight-deployment`](../03_lightweight-deployment/)에 있습니다.

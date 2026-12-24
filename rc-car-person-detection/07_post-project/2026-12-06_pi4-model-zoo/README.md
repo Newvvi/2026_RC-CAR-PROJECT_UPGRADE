@@ -144,7 +144,7 @@ valid에는 운동장 무인 장면이 거의 없어서 hard-negative 효과(현
 }
 ```
 
-UI에서 `M` 키를 누르면 `s1_hn2_320` / `rc_v2_B_320` / `s1_320` / `r33_576` / `r46_fp32_reference` / `tail004` / `teacher_class` / `teacher_class_fixed`를 오가며 비교할 수 있습니다(선생님 모델 2종은 비교 전용, [`TEACHER_BASELINE.md`](TEACHER_BASELINE.md) §5).
+UI에서 `M` 키를 누르면 `s1_hn2_320` / `rc_v2_B_320` / `s1_320` / `r33_576` / `r46_fp32_reference` / `tail004`를 오가며 비교할 수 있습니다. 선생님 모델은 공개하지 않으므로 파일과 설정을 뺐고, 비교 결과만 [`TEACHER_BASELINE.md`](TEACHER_BASELINE.md)에 남겼습니다.
 
 ### 다른 프로젝트 (Python)
 
