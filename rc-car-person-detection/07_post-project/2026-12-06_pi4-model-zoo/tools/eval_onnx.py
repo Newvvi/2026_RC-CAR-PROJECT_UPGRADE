@@ -10,9 +10,9 @@ Letterbox (pad 114, PIL bilinear) to the model input, conf>=0.05, NMS 0.5, top10
 import os, sys, glob, json, time, numpy as np, torch, torchvision, onnxruntime as ort
 from pathlib import Path
 from PIL import Image
-sys.path.insert(0, r"C:/Users/Parkj/Desktop/folder/2026_01/deeplearning/01_model/src")
+sys.path.insert(0, str(Path.home() / "Desktop/folder/2026_01/deeplearning/01_model/src"))
 from rc_detector.metrics import DetectionEvaluator
-V = Path(r"C:/Users/Parkj/Desktop/folder/2026_01/deeplearning/01_model/data/processed/v1_grouped/valid")
+V = Path.home() / "Desktop/folder/2026_01/deeplearning/01_model/data/processed/v1_grouped/valid"
 REF_W, REF_H = 448, 336
 STRETCH = os.environ.get("EVAL_STRETCH") == "1"
 CV2 = os.environ.get("EVAL_RESIZE") == "cv2"

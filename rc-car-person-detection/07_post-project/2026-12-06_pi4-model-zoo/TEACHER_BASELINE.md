@@ -7,6 +7,12 @@
 - 원자료: [`results/accuracy_clean_unseen.jsonl`](results/accuracy_clean_unseen.jsonl), [`results/accuracy_clean_preproc_swap.jsonl`](results/accuracy_clean_preproc_swap.jsonl), [`results/accuracy_clean_cv2resize.jsonl`](results/accuracy_clean_cv2resize.jsonl), [`results/teacher_valid_step2_leaky.jsonl`](results/teacher_valid_step2_leaky.jsonl), [`results/teacher_pi4_latency.csv`](results/teacher_pi4_latency.csv)
 - 재현 도구: [`tools/export_teacher.py`](tools/export_teacher.py), [`tools/find_teacher_overlap.py`](tools/find_teacher_overlap.py), [`tools/eval_onnx.py`](tools/eval_onnx.py), [`tools/teacher_tables.py`](tools/teacher_tables.py)
 
+> **정정 (2026-12-24 반영):**
+> - 내 모델의 연산량은 0.129 GMAC가 아니라 **0.217 GMAC**입니다. ONNX 그래프로 다시 센 값이며, 선생님 모델과의 차이는 11.6배가 아니라 **6.9배**입니다(12-08 [`LATENCY_MAP.md`](../2026-12-08_detector-v2-research/LATENCY_MAP.md)에서 먼저 정정, 이 문서에 반영). 지연·정확도 측정값은 그대로입니다.
+> - §4-7의 런타임은 ORT 1.27.0(Python 패키지 버전)이 아니라 `rc_bench`가 쓰는 **C++ 1.29.0**입니다.
+>
+> **이후 결과:** §6의 "정확도까지 확실히 앞서기"는 같은 해 12-13의 detector v2 모델 B로 달성했습니다. §6 끝의 표를 보세요.
+
 > 용어: 이 문서의 "선생님 모델"은 수업 자료 모델입니다. [`RETRAINING_GUIDE.md`](RETRAINING_GUIDE.md) §3.1의 지식 증류 "teacher"(R33 576)와는 다릅니다.
 
 ## 1. 결론
@@ -27,11 +33,11 @@ clean 509장(두 모델 모두 학습에 한 번도 쓰지 않은 사진), 같�
 | 큰 사람(≥96px) Recall | 0.492 | **0.766** | +0.274 |
 | 작은 사람(16~32px) Recall | **0.252** | 0.165 | 선생님 우세 (아래 해석) |
 | 파라미터 | 2,868,677 | **323,546** | **1/9** |
-| 연산량 (conv MAC) | 1.491 G | **0.129 G** | **1/11.6** |
+| 연산량 (conv MAC) | 1.491 G | **0.217 G** | **1/6.9** |
 | ONNX 크기 (FP32) | 11.5 MB | **1.4 MB** | 1/8 |
 | Pi 4 지연 p50 (3 threads) | 139 ms (7.2 FPS) | **75 ms (13.3 FPS)** | **1.8배 빠름** |
 | Pi 4 지연 p50 (1 thread) | 336 ms | **135 ms** | **2.5배 빠름** |
-| 실제 앱(`rc_headless`) 프레임당 CPU | 0.36 core·s | **0.18 core·s** | **절반** |
+| 실제 앱(`rc_headless`) 프레임당 CPU | 0.35 core·s | **0.18 core·s** | **절반** |
 
 **받은 선생님 모델보다 확실히 좋다는 목표는 달성했습니다.** 정확도 지표(mAP·AP·F1·IoU·오탐) 전부와 속도·크기 전부에서 앞서고, 뒤지는 항목은 작은 사람 Recall 하나입니다. 이 항목은 선생님 모델이 박스를 많이 내는 경향(이미지당 오탐 6.2개, 내 모델 3.0개)과 함께 나타나는 것으로 보입니다.
 
@@ -49,10 +55,10 @@ clean 509장(두 모델 모두 학습에 한 번도 쓰지 않은 사진), 같�
 | Recall @0.25 | **0.552** | 0.450 | 선생님 수정본 우세 |
 | Precision @0.25 | 0.539 | **0.609** | 내 모델 우세 |
 | 오탐(FP) | 2,466 | **1,511** | 39% 적음 |
-| 파라미터 / 연산량 | 2.87 M / 1.49 G | **0.32 M / 0.13 G** | **1/9 / 1/11.6** |
+| 파라미터 / 연산량 | 2.87 M / 1.49 G | **0.32 M / 0.22 G** | **1/9 / 1/6.9** |
 | Pi 4 지연 (3 threads) | 136 ms | **75 ms** | **1.8배 빠름** |
 
-정리하면, **같은 해상도에서 버그를 고친 선생님 구조와 mAP는 같은 수준(PIL 리사이즈에서 +0.008, 차와 같은 cv2 리사이즈에서 동률)이고 F1·Recall은 열세이면서, 9분의 1 크기, 11.6분의 1 연산, 1.8배 속도**입니다. 정확도만으로 "확실히 우세"라고 말할 수 있는 상대는 받은 그대로의 선생님 모델이고, 버그 수정본과의 차이는 **효율**입니다. 정확도까지 확실히 앞서려면 §6의 다음 단계가 필요합니다.
+정리하면, **같은 해상도에서 버그를 고친 선생님 구조와 mAP는 같은 수준(PIL 리사이즈에서 +0.008, 차와 같은 cv2 리사이즈에서 동률)이고 F1·Recall은 열세이면서, 9분의 1 크기, 6.9분의 1 연산, 1.8배 속도**입니다. 정확도만으로 "확실히 우세"라고 말할 수 있는 상대는 받은 그대로의 선생님 모델이고, 버그 수정본과의 차이는 **효율**입니다. 정확도까지 확실히 앞서려면 §6의 다음 단계가 필요합니다.
 
 ## 2. 같은 조건을 어떻게 맞췄나
 
@@ -218,7 +224,7 @@ clean 509장(두 모델 모두 학습에 한 번도 쓰지 않은 사진), 같�
 
 ### 4-7. Raspberry Pi 4 실측 (2026-12-08, 같은 세션)
 
-ORT 1.27.0 CPU EP, `rc_bench` 40회 p50, 합성 입력, throttled 0x0 (35~58°C).
+ORT 1.29.0(C++) CPU EP, `rc_bench` 40회 p50, 합성 입력, throttled 0x0 (35~58°C).
 
 | threads | 선생님 p50 | 선생님 FPS | **내 S1_HN2 p50** | **내 FPS** | 속도 배수 |
 |---:|---:|---:|---:|---:|---:|
@@ -233,13 +239,13 @@ ORT 1.27.0 CPU EP, `rc_bench` 40회 p50, 합성 입력, throttled 0x0 (35~58°C)
 
 | 모델 | AI 지연 | AI FPS | 프로세스 메모리(RSS) | CPU 사용률 | 프레임당 CPU |
 |---|---:|---:|---:|---:|---:|
-| 선생님 (`teacher_class`) | 132 ms | 7.6 | 114 MB | 270% | 0.36 core·s |
-| 선생님 버그 수정 (`teacher_class_fixed`) | 132 ms | 7.6 | 114 MB | 272% | 0.36 core·s |
-| **내 S1_HN2 (`s1_hn2_320`)** | **76 ms** | **13.2** | **112 MB** | 238% | **0.18 core·s** |
+| 선생님 (`teacher_class`) | 132 ms | 7.6 | 114 MB | 269% | 0.35 core·s |
+| 선생님 버그 수정 (`teacher_class_fixed`) | 132 ms | 7.6 | 114 MB | 269% | 0.35 core·s |
+| **내 S1_HN2 (`s1_hn2_320`)** | **76 ms** | **13.2** | **112 MB** | 237% | **0.18 core·s** |
 
 메모리는 ONNX Runtime 자체가 대부분이라 두 모델이 비슷합니다.
 
-**연산량 대비 속도:** 선생님 모델은 연산이 11.6배 많은데 지연은 1.8배뿐입니다. 선생님 모델은 ReLU와 큰 3×3 Conv라서 Pi 4의 NEON에서 효율이 좋고, 내 모델은 SiLU와 P2(stride 4) 고해상도 head의 메모리 이동이 병목입니다(프로파일: [`results/pi4_profile.txt`](results/pi4_profile.txt)). 내 모델을 ReLU로 바꾸면 75 → 46 ms로 측정됐으므로(`results/act_probe_latency.csv`, 정확도는 재학습 필요) 차이는 약 3배까지 벌어질 수 있습니다.
+**연산량 대비 속도:** 선생님 모델은 연산이 6.9배 많은데 지연은 1.8배뿐입니다. 선생님 모델은 ReLU와 큰 3×3 Conv라서 Pi 4의 NEON에서 효율이 좋고, 내 모델은 SiLU와 P2(stride 4) 고해상도 head의 메모리 이동이 병목입니다(프로파일: [`results/pi4_profile.txt`](results/pi4_profile.txt)). 내 모델을 ReLU로 바꾸면 75 → 46 ms로 측정됐으므로(`results/act_probe_latency.csv`, 정확도는 재학습 필요) 차이는 약 3배까지 벌어질 수 있습니다.
 
 ## 5. RC카 UI에서 직접 비교하기
 
@@ -266,6 +272,18 @@ conf는 clean셋 best F1 임계값(NMS 0.5)입니다. 노트북의 NMS 0.3은 §
 2. **ReLU 재학습**(가이드 1순위): 속도 차이를 1.8배 → 약 3배로 벌린 뒤, 남는 시간으로 448×336 입력을 써서 정확도를 올립니다. 내 R46 448은 clean셋 mAP 0.210(선생님 수정본 0.190), R33 576은 0.239입니다.
 3. **지식 증류**: R33 576 → 320 student.
 4. **RC카 앱 리사이즈를 학습과 맞추기**: 내 모델은 PIL(antialias)로 학습했는데 앱은 `cv2.INTER_LINEAR`라서 차에서 mAP가 0.198 → 0.191로 손해를 봅니다(§4-3-2). 앱 축소를 `INTER_AREA`로 바꾸거나 cv2 리사이즈로 미세조정하면 재학습 없이 되찾을 수 있습니다 [가설, 다음 측정 대상].
+
+### 이후 결과 (2026-12-13)
+
+2번(ReLU)과 3번(지식 증류)을 합쳐 구조부터 다시 설계한 것이 [detector v2](../2026-12-08_detector-v2-research/)입니다. 같은 clean 509장에서 버그 수정본까지 정확도로 앞섰습니다.
+
+| clean 509장 (cv2 리사이즈) | 선생님 + 버그 수정 | 내 S1_HN2 | **내 v2 모델 B (seed 2개 평균)** |
+|---|---:|---:|---:|
+| mAP50:95 | 0.191 | 0.191 | **0.277** |
+| best F1 | 0.582 | 0.508 | **0.600** |
+| Pi 4 p50 (3 threads) | 136 ms | 75 ms | **58.6 ms** |
+
+B의 값은 `eval_v2.py`(E2final), 나머지는 `eval_onnx.py` 측정값입니다. 두 도구의 S1_HN2 차이는 0.002(0.191 / 0.193)입니다.
 
 ## 7. 한계와 주의
 

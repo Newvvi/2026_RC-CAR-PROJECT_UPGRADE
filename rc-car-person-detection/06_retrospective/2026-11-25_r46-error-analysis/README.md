@@ -1,6 +1,6 @@
 # R46 오류 분석 (2026-11-25)
 
-최종 학습 원본 R46의 학습 기록 [`history.csv`](../../02_training-experiments/2026-08-20_final-resolution-search/runs/r46_final448_seed15_100e/history.csv)(90 epoch, 지표 47개)를 다시 열어 **어디서 틀리고, 언제부터 나빠지는지**를 확인했다. 모든 수치는 group-aware **Valid** 기준이며 Test는 아직 평가하지 않았다.
+최종 학습 원본 R46의 학습 기록 [`history.csv`](../../02_training-experiments/2026-08-20_final-resolution-search/runs/r46_final448_seed15_100e/history.csv)(90 epoch, 지표 47개)를 다시 열어 **어디서 틀리고, 언제부터 나빠지는지**를 확인했다. 모든 수치는 group-aware **Valid** 기준이다.
 
 재현: 저장소 루트에서 `python rc-car-person-detection/06_retrospective/2026-11-25_r46-error-analysis/analyze_r46_history.py` (pandas만 사용). 결과는 [`outputs/`](outputs/).
 
@@ -19,10 +19,10 @@
 
 | 기준 점수 | F1 |
 |---|---:|
-| 0.25 (현재 운영값) | 0.549 |
+| 0.25 (당시 운영값) | 0.549 |
 | **약 0.186** (같은 epoch의 F1 최고점) | **0.598** |
 
-재학습 없이 기준만 바꿔도 Valid F1이 약 0.05 오른다. 다만 오탐도 함께 늘 수 있어 운동장 영상에서 확인한 뒤 정해야 한다(07 로드맵 2번).
+재학습 없이 기준만 바꿔도 Valid F1이 약 0.05 오른다. 다만 오탐도 함께 늘 수 있어 운동장 영상에서 확인한 뒤 정해야 한다(07 로드맵 2번). 이후 2026-12-06에 차 설정의 R46·TAIL004 기준 점수를 0.20으로 낮췄다.
 
 ## 3. 사람 크기 불균형 (Valid, 448 입력 기준)
 
@@ -49,3 +49,5 @@
 | tiny ≈ 0, small 하락 | 작은 사람 증강·손실 가중, 실제 탐지 거리 측정·명시 |
 | epoch 27 이후 쏠림, seed 편차 | 사전학습 경량 backbone 비교, 복수 seed |
 | AP75가 낮음 | 박스 정밀도(GIoU 이외 손실, P2 할당) 실험 |
+
+각 실험을 실제로 했는지는 [로드맵의 결과 표](../../07_post-project/2026-11-25_improvement-roadmap/README.md#결과-2026-12-24-정리)에 있다.

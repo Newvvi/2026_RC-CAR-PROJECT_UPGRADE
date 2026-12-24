@@ -1,5 +1,7 @@
 # Results.4 FPN48 Raspberry Pi 3모델 비교 테스트
 
+> **2026-08-13 시점의 시험 준비 문서입니다.** 이 세 모델의 Pi 비교 결과는 저장소에 기록이 없습니다. 이후 results.20 → results.27 → R46 순서로 모델이 바뀌었고, 전체 INT8 대신 선택적 INT8을 쓰게 됐습니다([`r46-tail004-final`](../2026-08-20_r46-tail004-final/)).
+
 작성일: 2026-08-13
 
 이 묶음은 1차 병렬 학습에서 가장 좋았던 `results.4`의 epoch 37 `best.pt`를 기준으로 만든 Raspberry Pi 현장 비교용 모델입니다. 모델 구조와 학습 가중치는 같고 ONNX 배포 정밀도와 INT8 calibration 방식만 다릅니다.

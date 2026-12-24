@@ -1,5 +1,7 @@
 # RC-Car Custom Person Detector
 
+> **2026-08-12~14 시점의 기록입니다.** 본문의 "현재", "예정", "시작"은 당시 상태를 뜻합니다. 이 구조로 최종 모델까지 간 과정은 문서 끝의 [이후 결과](#이후-결과-2026-11-25-추가)에 있습니다.
+
 RC카의 제한된 연산 자원에서 실시간 사람 감지를 수행하기 위해 처음부터 설계한 경량 객체 탐지 모델입니다. YOLO 모델을 사용하는 프로젝트가 아니며, 데이터 라벨 저장 형식만 YOLO 형식(`class cx cy w h`)을 사용합니다.
 
 > 캘리브레이션 팀과 라이브 영상 연동을 위한 입력·출력 규약과 확인 사항은 [`04_team-integration/2026-08-12_calibration-interface-guide`](../../04_team-integration/2026-08-12_calibration-interface-guide/)를 참고하세요.
@@ -203,4 +205,4 @@ MX570 A 4GB, 전체 Train/Valid 데이터, AMP, batch 4 기준입니다.
 
 ## 이후 결과 (2026-11-25 추가)
 
-위 문서는 2026-08-12~13 시점 기록이다. 이 구조(FPN48, expansion 2.0, box weight 2.0, center radius 1.5)를 유지한 채 해상도·seed를 탐색해 [`R46 (448×336, seed15, epoch25)`](../../02_training-experiments/2026-08-20_final-resolution-search/)을 최종 학습 원본으로, [`TAIL004`](../../05_final-release/2026-08-20_tail004/)를 최종 배포 모델로 정했다. 최종 Test 평가는 아직 하지 않았다. 학습 기록 재분석은 [`06_retrospective/2026-11-25_r46-error-analysis`](../../06_retrospective/2026-11-25_r46-error-analysis/).
+위 문서는 2026-08-12~13 시점 기록이다. 이 구조(FPN48, expansion 2.0, box weight 2.0, center radius 1.5)를 유지한 채 해상도·seed를 탐색해 [`R46 (448×336, seed15, epoch25)`](../../02_training-experiments/2026-08-20_final-resolution-search/)을 최종 학습 원본으로, [`TAIL004`](../../05_final-release/2026-08-20_tail004/)를 최종 배포 모델로 정했다. R46과 TAIL004는 Test로 평가하지 않았다(Test는 2026-12-13에 v2 최종 모델 B를 정한 뒤 1회 사용). 이후 새로 설계한 구조는 [`detector v2 연구`](../../07_post-project/2026-12-08_detector-v2-research/)에 있다. 학습 기록 재분석은 [`06_retrospective/2026-11-25_r46-error-analysis`](../../06_retrospective/2026-11-25_r46-error-analysis/).

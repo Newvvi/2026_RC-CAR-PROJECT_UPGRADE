@@ -47,7 +47,9 @@ group-aware dataset v1
 - tiny person recall이 매우 낮아 먼 사람을 놓칠 수 있다.
 - 사람이 부분적으로만 보이거나 심한 역광·가림이 있는 경우 별도 정량 검증이 부족하다.
 - hard-negative 실험으로 특정 운동장 FP를 줄일 수 있음을 확인했지만 최종 TAIL004는 original R46 source를 사용한다.
-- confidence 0.25는 시작값이며 실제 운동장 FP/FN 측정으로 조정할 수 있다.
+- confidence 0.25는 시작값이다. 이후 검증셋에서 F1이 가장 높은 값은 약 0.19였고, `rc_car_v2`에는 0.20으로 넣었다. 운동장 FP/FN 측정으로 조정하는 일은 하지 못했다.
+- 위 지표는 Valid 기준이다. 이 모델은 Test로 평가하지 않았다.
+- Pi 4 지연은 155 ms(ONNX Runtime 1.29.0, 3 threads, 2026-12-06 실측)로 R46 FP32(145 ms)보다 느리다.
 - 모델 거리는 직접 출력하지 않는다. 거리·지도 좌표 변환은 calibration 파트의 역할이다.
 
 ## Provenance and integrity

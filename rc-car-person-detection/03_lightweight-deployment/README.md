@@ -1,8 +1,10 @@
 # 03. 경량화 및 Raspberry Pi 배포
 
-> **2026-11-25 추가 · 읽는 법:** 날짜 폴더는 그 시점의 기록이라 "예정", "진행 중", "아직" 같은 문구는 당시 상태를 뜻한다. 최종 결과는 [`05_final-release`](../05_final-release/), 이후 회고와 재분석은 [`06_retrospective`](../06_retrospective/), 개인 개발 계획은 [`07_post-project`](../07_post-project/)를 본다.
-
 PyTorch checkpoint를 ONNX로 변환하고 FP32, full INT8, selective INT8을 비교한 뒤 실제 카메라와 Raspberry Pi에서 정확도·지연시간·FPS·발열·False Positive를 검증한 기록입니다.
+
+> 날짜 폴더는 **그 시점의 기록**입니다. "현재", "예정" 같은 말은 당시 상태를 뜻하고, 이후 결과는 각 문서 맨 위에 적었습니다.
+
+> **먼저 알아둘 결론:** 선택적 INT8은 파일 크기를 47% 줄이고 FP32의 출력을 97.9% 보존했습니다. 하지만 2026-12-06 실측에서 **Pi 4의 속도는 빨라지지 않았습니다**(R46 FP32 145 ms, TAIL004 155 ms). Pi 4의 CPU(Cortex-A72)에 INT8 내적 명령이 없기 때문입니다. 그래서 지금 차의 기본 모델은 FP32입니다. 근거: [`RETRAINING_GUIDE.md`](../07_post-project/2026-12-06_pi4-model-zoo/RETRAINING_GUIDE.md) §2.1.
 
 ## 날짜별 기록
 
@@ -16,7 +18,7 @@ PyTorch checkpoint를 ONNX로 변환하고 FP32, full INT8, selective INT8을 �
 | 2026-08-14 | [`results14-onnx-export`](2026-08-14_results14-onnx-export/) | 보관 | results.14 FP32 / INT8 변환본 |
 | 2026-08-16 | [`results20-camera-validation`](2026-08-16_results20-camera-validation/) | 완료 | 카메라 FP32/INT8 비교, 출력 이상 원인 진단, 실제 화면 기록 |
 | 2026-08-18 | [`results27-selective-int8`](2026-08-18_results27-selective-int8/) | 후보 연구 | early backbone 민감도와 Q1~Q4 selective quantization 탐색 |
-| 2026-08-20 | [`r46-tail004-final`](2026-08-20_r46-tail004-final/) | **최종** | R46 FP32, Q3Q4, TAIL004, TAIL006 비교 후 TAIL004 확정 |
+| 2026-08-20 | [`r46-tail004-final`](2026-08-20_r46-tail004-final/) | **팀 최종** | R46 FP32, Q3Q4, TAIL004, TAIL006 비교 후 TAIL004 확정 |
 
 ## 경량화 발전 과정
 
@@ -32,7 +34,7 @@ PyTorch best.pt
 
 모델 설계 단계의 DSConv·FPN48 경량화와 배포 단계의 INT8 양자화는 서로 다른 작업입니다. 전자는 학습 가능한 네트워크의 연산량·파라미터를 줄이고, 후자는 학습이 끝난 ONNX의 일부 weight·activation 표현을 FP32에서 INT8로 바꿉니다.
 
-## 최종 경량화 비교
+## 최종 경량화 비교 (2026-08-20 팀 릴리스)
 
 | 모델 | INT8 Conv | 크기 (MiB) | FP32 대비 감소 | conf 0.25 유지율 | 평균 box IoU | missed / extra | 결론 |
 |---|---:|---:|---:|---:|---:|---:|---|
@@ -53,7 +55,7 @@ PyTorch best.pt
 - 출력: boxes `[1, 12502, 4]`, scores `[1, 12502]`
 - 기본 후처리: confidence 0.25, NMS IoU 0.50
 
-## Raspberry Pi 운영 판단
+## Raspberry Pi 운영 판단 (팀 릴리스 당시)
 
 - 카메라 입력 320×240과 모델 입력 448×336은 충돌하지 않습니다. 4:3 비율을 유지한 letterbox 전처리를 사용합니다.
 - OpenCV C++가 320×240 BGR 프레임을 획득하고, ONNX Runtime C++가 AI 추론을 실행합니다.

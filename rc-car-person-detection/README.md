@@ -1,172 +1,112 @@
-# RC-Car 사람 감지 AI — 개발·경량화 기록
+# RC카 사람 탐지 AI
 
-Raspberry Pi 기반 RC카가 낮 시간 운동장에서 여러 사람을 실시간 감지하도록 만든 AI 파트의 전체 기록입니다. 발표 자료가 아니라 개발자가 설계와 실험을 재현하고, 선택 근거를 검토하고, 최종 모델을 통합할 수 있도록 구성했습니다.
+Raspberry Pi 4의 CPU만으로 사람을 실시간으로 찾는 모델을 처음부터 설계하고, 학습하고, 줄이고, 실제 기기에서 잰 전체 기록입니다.
 
-> **최종 배포 모델:** `TAIL004` (`person_detector_tail004_int8.onnx`)
->
-> **학습 원본:** `R46 / r46_final448_seed15_100e / 448×336 / best epoch 25`
->
-> **배포 방식:** OpenCV C++ 카메라 → ONNX Runtime C++ CPU → 선택적 QDQ INT8
->
-> **최종 카메라 입력:** 320×240, BGR, 고정 화각 (팀 통합 코드의 실제 상태는 [`INTEGRATION_CONTRACT.md`의 2026-11-25 확인 노트](05_final-release/2026-08-20_tail004/INTEGRATION_CONTRACT.md) 참고)
->
-> **2026-12-06 갱신:** Pi 4 실측 재비교 결과 RC카 탑재 모델을 `S1_HN2 320×240 FP32`(75 ms, mAP 0.267, Recall 0.56)로 바꿨습니다. 근거와 전체 비교는 [`07_post-project/2026-12-06_pi4-model-zoo`](07_post-project/2026-12-06_pi4-model-zoo/)에 있습니다. 아래 TAIL004 기록은 2026-08-20 기준입니다.
->
-> **2026-12-13 갱신:** 자체 탐지기 v2의 최종 모델 B(`p3_kd_B_s1`, Pi 4 58.6 ms, KPI 10/12)를 정했습니다. S1_HN2를 대체할 다음 탑재 후보이며, 차 전환은 승인 대기입니다. [`FINAL_REPORT.md`](07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md)
->
-> **마지막 정리:** 2026-11-25 (회고·R46 오류 분석·개인 개발 계획 추가). 개발과 모델 선택 결과는 2026-08-20 기준
+## 1. 최종 모델은 시점마다 다릅니다
 
-## 빠른 길찾기
+| 시점 | 모델 | Pi 4 처리 시간 | 의미 | 문서 |
+|---|---|---:|---|---|
+| 2026-08-20 | **TAIL004** (448×336, 선택적 INT8) | 155 ms | 팀 프로젝트 최종 릴리스 | [릴리스](05_final-release/2026-08-20_tail004/) · [모델 카드](05_final-release/2026-08-20_tail004/MODEL_CARD.md) |
+| 2026-12-06 | **S1_HN2** (320×240, FP32) | 74~75 ms | **지금 차의 기본 모델** | [모델 Zoo](07_post-project/2026-12-06_pi4-model-zoo/) |
+| 2026-12-13 | **v2 모델 B** (320×240, FP32) | 58.6 ms | 새로 설계한 연구 최종 모델. 차 설정에 등록만 하고 기본으로 바꾸지는 않음 | [최종 보고서](07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md) |
 
-| 목적 | 위치 |
+정확도(mAP50:95)는 같은 조건끼리만 비교합니다.
+
+| 평가 조건 | TAIL004 | S1_HN2 | v2 모델 B |
+|---|---:|---:|---:|
+| 12-06 평가 (검증 사진 765장) | 0.259 | **0.267** | – |
+| E1 (검증 사진 1,531장, 차와 같은 전처리) | – | 0.254 | **0.325** |
+| T (시험 사진 1,531장, 1회만 사용) | – | 0.245 | **0.317** |
+
+## 2. 어디부터 볼까
+
+| 목적 | 문서 |
 |---|---|
-| 최종 모델 다운로드·사용 | [`05_final-release/2026-08-20_tail004`](05_final-release/2026-08-20_tail004/) |
-| 최종 모델 카드 | [`MODEL_CARD.md`](05_final-release/2026-08-20_tail004/MODEL_CARD.md) |
-| C++ 통합 규격 | [`INTEGRATION_CONTRACT.md`](05_final-release/2026-08-20_tail004/INTEGRATION_CONTRACT.md) |
-| 최종 학습 후보 비교 | [`2026-08-20_final-resolution-search`](02_training-experiments/2026-08-20_final-resolution-search/) |
-| TAIL004 경량화 비교 | [`2026-08-20_r46-tail004-final`](03_lightweight-deployment/2026-08-20_r46-tail004-final/) |
-| Hard-negative 실험 | [`2026-08-19_hard-negative-study`](02_training-experiments/2026-08-19_hard-negative-study/) |
-| 초기부터의 모델 개발 | [`01_model-development`](01_model-development/) |
-| 의사결정 기록 D1~D16 (2026-11-25) | [`06_retrospective/2026-11-25_decision-record`](06_retrospective/2026-11-25_decision-record/) |
-| R46 오류 분석 (2026-11-25) | [`06_retrospective/2026-11-25_r46-error-analysis`](06_retrospective/2026-11-25_r46-error-analysis/) |
-| 개인 개발 로드맵 (2026-11-25) | [`07_post-project`](07_post-project/) |
-| **Pi 4 모델 Zoo·RC카 현재 모델 (2026-12-06)** | [`07_post-project/2026-12-06_pi4-model-zoo`](07_post-project/2026-12-06_pi4-model-zoo/) |
-| 재학습·재설계 가이드 (2026-12-06) | [`RETRAINING_GUIDE.md`](07_post-project/2026-12-06_pi4-model-zoo/RETRAINING_GUIDE.md) |
-| **자체 탐지기 v2 최종 보고서·다음 탑재 후보 B (2026-12-13)** | [`07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md`](07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md) |
+| 왜 그렇게 결정했는지 | [의사결정 기록 D1~D22](06_retrospective/2026-11-25_decision-record/) |
+| 바로 쓸 모델과 사용법 | [모델 Zoo](07_post-project/2026-12-06_pi4-model-zoo/) §1, §5 |
+| v2 설계와 실험 결과 | [v2 최종 보고서](07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md) |
+| Pi 4에서 무엇이 느리고 빠른지 | [재학습 가이드](07_post-project/2026-12-06_pi4-model-zoo/RETRAINING_GUIDE.md) §2, [속도 지도](07_post-project/2026-12-08_detector-v2-research/LATENCY_MAP.md) |
+| 수업에서 받은 모델과의 비교 | [TEACHER_BASELINE](07_post-project/2026-12-06_pi4-model-zoo/TEACHER_BASELINE.md) |
+| 모델과 학습 코드 | [v1](01_model-development/2026-08-12_custom-anchor-free-detector/) · [v2](07_post-project/2026-12-08_detector-v2-research/src/rc_detector_v2/) |
+| 이름이 헷갈릴 때 | [모델 계보와 용어집](../docs/PROJECT_HISTORY.md#2-모델-계보) |
 
-## 1. 최종 모델 요약
+## 3. 폴더
 
-### 학습 모델 R46
+| 폴더 | 시기 | 내용 |
+|---|---|---|
+| [`01_model-development`](01_model-development/) | 8월 | 데이터 분할, v1 모델·학습 코드 |
+| [`02_training-experiments`](02_training-experiments/) | 8월 | 날짜별 학습 설정, 결과, 비교와 선택 |
+| [`03_lightweight-deployment`](03_lightweight-deployment/) | 8월 | ONNX·INT8 변환, 카메라와 Pi 검증 |
+| [`04_team-integration`](04_team-integration/) | 8월 | 다른 파트에 넘긴 자료 |
+| [`05_final-release`](05_final-release/) | 8월 | 팀 프로젝트 최종 릴리스 TAIL004 |
+| [`06_retrospective`](06_retrospective/) | 11월 | 회고, 의사결정 기록, R46 재분석 |
+| [`07_post-project`](07_post-project/) | 11~12월 | 개인 개발: Pi 4 실측, 모델 Zoo, v2 연구 |
 
-| 항목 | 값 |
-|---|---:|
-| 입력 크기 | 448×336 |
-| best epoch | 25 |
-| validation mAP50:95 | 0.261832 |
-| AP50 | 0.561210 |
-| AP75 | 0.210810 |
-| Precision | 0.817398 |
-| Recall | 0.412851 |
-| F1 | 0.548610 |
-| tiny `<16 px` recall | 0.002104 |
-| small `16–32 px` recall | 0.155005 |
+날짜 폴더의 본문은 그 시점의 기록입니다. 이후에 달라진 사실은 각 문서 맨 위에 적었습니다.
 
-### 최종 경량화 TAIL004
+## 4. 모델 구조
 
-| 항목 | 값 |
-|---|---:|
-| ONNX 파일 | `person_detector_tail004_int8.onnx` |
-| 크기 | 734,360 bytes (약 0.700 MiB) |
-| FP32 대비 크기 감소 | 47.25% |
-| 양자화된 Conv | 19개 |
-| confidence 0.25 detection 유지율 | 97.90% |
-| FP32 box 평균 IoU | 0.9746 |
-| SHA-256 | `230755c15376065bdfbcea44cbc9259d9691ec48319bc96bdbfb15c38b3e01be` |
+YOLO 같은 완성 모델을 가져오지 않고 PyTorch 기본 연산으로 직접 만들었습니다. YOLO에서는 데이터 라벨 형식만 가져왔고, v2에서는 비교 기준과 증류 교사로만 썼습니다.
 
-TAIL004는 모든 계층을 INT8로 바꾸지 않습니다. 민감한 early backbone, FPN, detection head를 FP32로 유지하고 상대적으로 안전한 중·후반 Conv를 QDQ INT8로 바꾼 mixed-precision 모델입니다.
+| | v1 (`rc_detector`) | v2 모델 B (`rc_detector_v2`, preset `d_n`) |
+|---|---|---|
+| 기본 블록 | DSConv + Residual, SiLU | 일반 3×3 Conv(학습 때는 RepVGG 분기), ReLU |
+| 특징 결합 | FPN 48채널, P2~P5 | PAN 64채널, P3~P5 |
+| 검출 방식 | anchor 없음, 분류 + 품질 + 상하좌우 거리 | anchor 없음, 분류 + 상하좌우 거리 |
+| 손실·할당 | Focal + 품질 BCE + GIoU, 중심 샘플링 | QFL + CIoU, TAL 할당 |
+| 크기 | 32만 파라미터, 0.22 GMAC | 172만 파라미터, 0.58 GMAC |
+| Pi 4 (320×240) | 74~75 ms | **58.6 ms** |
 
-## 2. 모델 구조
+v2는 연산이 2.7배 많은데도 더 빠릅니다. Pi 4에서는 일반 3×3 Conv와 ReLU가 v1의 depthwise Conv와 SiLU보다 같은 연산을 3배 넘게 빨리 처리합니다. 이것을 [속도 지도](07_post-project/2026-12-08_detector-v2-research/LATENCY_MAP.md)로 먼저 재고 나서 구조를 정했습니다.
 
-YOLO 패키지를 선택한 것이 아니라 프로젝트 목적에 맞춰 처음부터 만든 custom anchor-free detector입니다.
-
-```text
-RGB image
-  → DSConv + Residual lightweight backbone
-  → P2–P5 lightweight FPN (final source: 48 channels)
-  → anchor-free detection head
-  → classification + quality + LTRB box regression
-  → decode + NMS
-```
-
-- `DSConv`: 일반 convolution을 depthwise와 pointwise로 분리해 연산량을 절감
-- `Residual`: 경량 네트워크에서도 학습 안정성과 정보 흐름을 보완
-- `P2–P5 FPN`: 서로 다른 크기의 사람, 특히 작은 사람을 여러 해상도 feature에서 탐지
-- `Anchor-free`: 미리 정한 anchor box 대신 위치별 class·quality·box 거리를 직접 예측
-- 단일 class `person`: RC카의 사람 감지 목적에 계산을 집중
-
-## 3. 날짜별 개발 과정과 판단
+## 5. 개발 과정과 판단
 
 | 날짜 | 단계 | 비교·판단 |
 |---|---|---|
-| 08-06 | 데이터 준비 | 원본 split의 난이도 편향과 동일 원본 leakage를 확인. 원본·영상 그룹이 split을 넘지 않는 group-aware v1 데이터셋으로 재구성 |
-| 08-10~12 | 모델 기반 구현 | DSConv+Residual, FPN, anchor-free head, target assignment, loss, metric, checkpoint/resume 파이프라인을 순차 검증 |
-| 08-12 | 초기 학습·Pi 시험 | mini-overfit과 GPU 학습 성공. FP32/INT8 ONNX 및 OV5647 카메라 시험으로 배포 경로 검증 |
-| 08-13 | 6대 병렬 실험 | learning rate, FPN 폭, loss weight, assignment radius를 비교해 FPN48 계열을 우선 후보로 축소 |
-| 08-14 | Round 2·3 | seed와 구조 변수를 분리해 비교. 짧은 screening과 장기 학습을 구분하고 자동 resume·로그 수집을 강화 |
-| 08-14~18 | 장기·고해상도 탐색 | 320×240부터 768×576까지 비교. 640×480 계열이 높은 mAP를 보였지만 Pi 배포 계산량과 Recall 균형을 함께 평가 |
-| 08-18~20 | 최종 해상도·seed 비교 | 576×432 R33이 mAP 0.3014로 최고였지만, 448×336 R46이 더 작은 입력에서 Recall 0.4129와 small recall 0.1550을 확보해 최종 배포 원본으로 선정 |
-| 08-19~20 | Hard-negative | 운동장 오탐 후보 343장을 사용. 일부 모델의 FP는 줄었으나 R46에는 일관된 개선이 없어 원본 R46 checkpoint를 유지 |
-| 08-20 | 최종 경량화 | Q3+Q4 control, TAIL004, TAIL006을 비교. 실제 Pi 카메라 결과와 보수적 정확도·크기 균형을 고려해 TAIL004 확정 |
+| 08-06 | 데이터 준비 | 원본 split의 난이도 편향과 같은 원본의 중복을 확인. 원본·영상 그룹 단위로 다시 나눔(v1_grouped) |
+| 08-10~12 | 모델 기반 구현 | backbone, FPN, head, 할당, 손실, 지표, 이어학습을 단계별로 검증 |
+| 08-12 | 초기 학습·Pi 시험 | 소량 과적합과 GPU 학습 성공. 임시 모델로 Pi 배포 경로 확인 |
+| 08-13 | 6대 병렬 실험 | 학습률, FPN 폭, 손실 가중치, 할당 반경을 비교해 FPN48을 채택 |
+| 08-14 | Round 2·3 | seed와 구조 변수를 나눠 비교. 자동 이어학습과 로그 수집을 강화 |
+| 08-14~18 | 장기·고해상도 탐색 | 320×240부터 768×576까지 비교. 640×480이 높은 mAP를 보였지만 Pi 계산량이 큼 |
+| 08-18~20 | 해상도·seed 비교 | R33(576×432)이 mAP 0.301로 최고, R46(448×336)은 더 작은 입력에서 Recall이 높아 팀 배포용으로 선택 |
+| 08-19~20 | hard-negative | 사람 없는 운동장 사진 343장 사용. 일부 모델의 오탐은 줄었지만 R46에는 효과가 없어 원본 유지 |
+| 08-20 | 경량화 | Q3Q4, TAIL004, TAIL006을 비교해 TAIL004로 확정 |
+| 11-25 | 회고 | R46의 기준 점수, 과적합 시점, 작은 사람 약점을 재분석 |
+| 12-06 | Pi 4 실측 | 21종을 같은 조건으로 측정. INT8의 속도 이득이 없음을 확인하고 S1_HN2 FP32로 교체 |
+| 12-08~13 | v2 연구 | 속도 지도 → 후보 5종 → AdamW(+0.072) → 100 epoch → 지식 증류(+0.023) → 모델 B |
 
-## 4. 주요 선택지와 최종 결정
+### 주요 선택
 
-### Kaggle 원본 split vs group-aware split
+- **데이터:** 원본 split에는 같은 원본의 변형이 train/valid/test에 나뉘어 있었습니다. 원본 그룹 단위로 다시 나눠 그룹 중복을 0으로 만들었습니다. 이후 점검에서 같은 영상 계열의 프레임이 train에도 있는 사진을 검증셋 22장(1.4%), 시험셋 28장(1.8%) 찾았고, 결과를 바꿀 규모가 아니어서 그대로 두었습니다.
+- **FP32와 INT8:** 전체 INT8은 출력이 크게 망가졌습니다. 민감한 앞단·FPN·head를 FP32로 남긴 선택적 INT8은 크기를 47% 줄이면서 출력을 97.9% 유지했습니다. 다만 Pi 4에서는 3~7% 느려서 지금은 FP32를 씁니다.
+- **정확도와 속도:** 팀 릴리스 때는 입력 크기로 비용을 가늠했고, 12월에는 Pi 4 실측으로 골랐습니다. 그래서 선택이 R46에서 S1_HN2로 바뀌었습니다.
 
-원본 split에는 동일 원본의 변형 이미지나 같은 영상 계열이 train/valid/test에 나뉠 가능성이 있었고, 작은 사람 비율도 split마다 달랐습니다. 모든 데이터를 원본·sequence 그룹 단위로 다시 배치해 group leakage `0`인 v1 데이터셋을 사용했습니다.
+## 6. 팀 릴리스 모델 수치 (R46 → TAIL004)
 
-### 최고 mAP 모델 vs 실제 배포 원본
+| R46 (검증셋 1,531장, 448×336, epoch 25) | 값 | | TAIL004 (R46을 줄인 모델) | 값 |
+|---|---:|---|---|---:|
+| mAP50:95 | 0.261832 | | 크기 | 734,360 bytes (0.700 MiB) |
+| AP50 / AP75 | 0.561210 / 0.210810 | | FP32 대비 크기 감소 | 47.25% |
+| Precision / Recall (기준 0.25) | 0.817398 / 0.412851 | | INT8로 바꾼 Conv | 19개 |
+| F1 | 0.548610 | | FP32 출력 유지율 | 97.90% |
+| 16px 미만 Recall | 0.002104 | | FP32 박스와의 평균 IoU | 0.9746 |
+| 16~32px Recall | 0.155005 | | Pi 4 처리 시간 | 155 ms (R46 FP32는 145 ms) |
 
-R33(576×432)은 validation mAP50:95 `0.301354`로 가장 높았습니다. 하지만 R46(448×336)은 입력 픽셀이 약 40% 적고, Recall `0.412851`, small recall `0.155005`로 배포 목적에 더 균형적이었습니다. RC카가 놓치는 사람에 더 민감하고 Raspberry Pi 실시간성이 필요하므로 R46을 선택했습니다.
+TAIL004의 SHA-256은 `230755c15376065bdfbcea44cbc9259d9691ec48319bc96bdbfb15c38b3e01be`입니다. C++ 전처리·후처리 규격은 [`INTEGRATION_CONTRACT.md`](05_final-release/2026-08-20_tail004/INTEGRATION_CONTRACT.md)에 있습니다.
 
-### FP32 vs full INT8 vs selective INT8
+## 7. 한계
 
-- FP32: 출력 기준이지만 모델 크기와 CPU 비용이 큼
-- full INT8: 가장 공격적으로 줄일 수 있으나 이 모델에서는 detection 출력 손상이 큼
-- selective INT8: 민감한 부분을 FP32로 남겨 출력 보존성과 크기 절감을 절충
-
-최종적으로 selective QDQ INT8을 채택했습니다.
-
-### TAIL004 vs TAIL006
-
-TAIL006은 더 작고 detection 유지율도 약간 높았지만 box IoU가 더 낮고 추가 detection이 늘었습니다. TAIL004는 FP32 대비 47.25% 감소하면서 평균 box IoU 0.9746을 유지했고 실제 카메라 검증에서도 안정적이어서 최종본으로 선택했습니다. TAIL006은 연구·비교 후보로 보존합니다.
-
-## 5. 최종 실행 흐름
-
-```text
-OpenCV C++ camera.read(frame)
-  → 320×240 CV_8UC3 BGR 확인
-  → capture frame_id + steady_clock timestamp
-  → BGR → RGB
-  → 448×336 letterbox + /255 + NCHW float32
-  → ONNX Runtime C++ CPU inference (TAIL004)
-  → score threshold 0.25
-  → NMS IoU 0.50
-  → box를 원본 320×240 좌표로 복원
-  → persons[{x1,y1,x2,y2,confidence}]
-```
-
-카메라는 OpenCV가 열고, ONNX Runtime은 전달받은 프레임의 AI 추론만 담당합니다. 30 FPS 카메라 프레임을 모두 큐에 쌓지 않고 최신 프레임 한 장만 AI에 전달하는 구조를 권장합니다.
-
-## 6. 알려진 한계
-
-- `<16 px` 초소형 사람 recall은 매우 낮아 70 m 운동장 전체를 동일한 신뢰도로 탐지하는 모델은 아닙니다.
-- 거리(m)는 학습 목표가 아니라 이미지 속 사람 픽셀 크기와 화각에 의해 결정됩니다.
-- confidence `0.25`는 최종 시작값이며, 낮 운동장 실측에서 FP/FN을 기록해 조정해야 합니다.
-- 새 운동장 구조물을 반복 오탐하면 사람이 없는 이미지를 hard-negative로 추가할 수 있지만, 기존 validation/test와 분리하고 재학습 전후 Recall을 함께 확인해야 합니다.
-- 모델의 최종 정확도와 실제 시스템 FPS·온도는 Raspberry Pi의 C++ 통합 실행에서 다시 측정해야 합니다. TAIL004의 통합 수치표는 아직 없습니다(2026-11-25 기준).
-- 위 성능은 모두 Valid 기준이며 Test split은 아직 평가하지 않았습니다.
-- 재분석 결과 같은 epoch에서 F1이 가장 높은 기준 점수는 0.25가 아니라 약 0.19였고(F1 0.598), 학습 후반에는 작은 사람 Recall이 떨어지는 과적합이 있었습니다([R46 오류 분석](06_retrospective/2026-11-25_r46-error-analysis/)).
-
-## 7. 저장소 구조
-
-```text
-rc-car-person-detection/
-├─ 01_model-development/       데이터 분할, 모델·학습 기반 코드
-├─ 02_training-experiments/    날짜별 학습 설정, 결과, 비교와 선택
-├─ 03_lightweight-deployment/  ONNX/INT8 변환과 Pi·카메라 검증
-├─ 04_team-integration/        다른 파트와의 인터페이스 자료
-├─ 05_final-release/           최종 TAIL004 배포 패키지
-├─ 06_retrospective/           2026-11-25 회고, 의사결정 기록, 재분석
-└─ 07_post-project/            프로젝트 이후 개인 개발 (하드웨어 실기 검증·성능 개선)
-```
-
-날짜 폴더는 그 시점의 기록입니다. 당시의 "예정", "진행 중" 문구는 고치지 않고, 이후 사실은 06·07 또는 각 문서 끝의 날짜 표기 추가 노트로 덧붙입니다.
+- 16px보다 작은 사람은 거의 찾지 못합니다. 70 m 운동장 전체를 같은 신뢰도로 보는 모델이 아닙니다.
+- 거리(m)는 모델이 출력하지 않습니다. 박스 아래쪽 위치를 바닥 좌표로 바꿔 계산합니다.
+- 기준 점수(S1_HN2 0.30, 모델 B 0.25)는 검증셋으로 정했습니다. 운동장에서 오탐과 미탐을 세어 확정하지는 못했습니다.
+- 학습 사진은 대부분 사람 눈높이에서 찍은 것이라, 차체 높이의 낮은 시점에서 성능이 얼마나 떨어지는지는 측정하지 못했습니다.
+- TAIL004, R46, S1 계열의 개발 중 비교는 모두 검증셋 기준입니다. 시험셋은 모델 B를 확정한 뒤 한 번만 썼습니다.
 
 ## 8. 저장 원칙
 
-1. 각 실험은 날짜별 폴더에서 목적, 설정, 결과, 결론을 함께 기록합니다.
-2. 학습은 대표 `best.pt`, config, history, 집계 CSV를 보존하고 중복 `last.pt`는 제외합니다.
-3. 배포 모델은 quantization 방식과 SHA-256을 함께 기록합니다.
-4. 실패하거나 선택되지 않은 결과도 의사결정에 필요하면 수치와 이유를 남깁니다.
-5. 원본 데이터셋, calibration 원본 이미지, 로컬 가상환경, cache, 중복 ZIP, 발표 준비 문서는 GitHub에 올리지 않습니다.
-6. 최종 test split은 후보 탐색에 사용하지 않고 최종 확정 모델의 마지막 평가에만 사용합니다.
+1. 실험은 날짜 폴더에 목적, 설정, 결과, 결론을 함께 남깁니다.
+2. 학습은 대표 `best.pt`, 설정, 학습 기록, 집계 CSV를 보존합니다.
+3. 배포 모델은 만든 방법과 SHA-256을 함께 적습니다.
+4. 실패하거나 고르지 않은 결과도 수치와 이유를 남깁니다.
+5. 데이터셋, 보정용 사진, 가상환경, 캐시는 올리지 않습니다.

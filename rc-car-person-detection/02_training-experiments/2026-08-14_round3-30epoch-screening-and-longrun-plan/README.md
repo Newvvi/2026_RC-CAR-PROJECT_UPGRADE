@@ -1,5 +1,7 @@
 # Round 3 30-epoch 선별 결과와 연휴 장시간 학습 계획
 
+> **2026-08-14 시점의 기록입니다.** 여기서 계획한 연휴 장시간 학습 6대의 결과는 [`school-results`](../2026-08-19_school-results/)와 [`r25-r31`](../2026-08-18_r25-r31-and-longrun-study/)에 있습니다. "고해상도로 배우고 320으로 미세조정"하는 방법은 효과가 없었습니다.
+
 기준일: 2026-08-14
 
 데이터: `data/processed/v1_grouped`
@@ -116,9 +118,9 @@ Final input             320x240
 | `analyze_round3_30e.py` | 공개된 통합 history CSV에서 순위·공통 구간 지표를 다시 계산하는 코드 |
 | `configs/longrun_final/` | 6대에 필요한 9개 단계 config |
 | `plans/longrun_final/` | 노트북별 96시간 실행 manifest |
-| `scripts/25_run_resolution_curriculum.py` | 시간 제한·자동 복구·해상도 전환 실행기 |
-| `scripts/26_smoke_test_resolution.py` | 실제 CUDA 1-batch 고해상도 사전 검사 |
-| `scripts/27_summarize_longrun.py` | 최종 320x240 단계 비교 |
+| [`scripts/25_run_resolution_curriculum.py`](../../01_model-development/2026-08-12_custom-anchor-free-detector/scripts/25_run_resolution_curriculum.py) (01 폴더에 보관) | 시간 제한·자동 복구·해상도 전환 실행기 |
+| [`scripts/26_smoke_test_resolution.py`](../../01_model-development/2026-08-12_custom-anchor-free-detector/scripts/26_smoke_test_resolution.py) (01 폴더에 보관) | 실제 CUDA 1-batch 고해상도 사전 검사 |
+| [`scripts/27_summarize_longrun.py`](../../01_model-development/2026-08-12_custom-anchor-free-detector/scripts/27_summarize_longrun.py) (01 폴더에 보관) | 최종 320x240 단계 비교 |
 
 ## 다음 순서
 
