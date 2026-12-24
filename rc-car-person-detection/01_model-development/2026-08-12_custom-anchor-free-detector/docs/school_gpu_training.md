@@ -86,7 +86,7 @@ results/training/person_detector_v1/checkpoints/best.pt
 python scripts\16_train.py --resume results\training\person_detector_v1\checkpoints\last.pt
 ```
 
-`best.pt`는 validation loss가 가장 낮은 모델이고, `last.pt`는 가장 최근 상태다.
+`best.pt`는 validation mAP50:95가 가장 높은 모델이고, `last.pt`는 가장 최근 상태다. (초기에는 validation loss 기준이었고, 비교 실험을 시작하면서 mAP50:95로 바꿨다.)
 
 ## 8. 결과 파일
 

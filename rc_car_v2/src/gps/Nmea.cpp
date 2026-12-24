@@ -1,5 +1,5 @@
 #include "Nmea.h"
-// Ported from legacy_pi_qt_gps/opt_v2_2026-11-09/rc_car_cpp/Nmea.cpp
+// Ported from legacy/personal_opt_v2_2026-11-09/rc_car_cpp/Nmea.cpp
 
 #include <cmath>
 #include <cstdlib>

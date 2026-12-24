@@ -1,46 +1,28 @@
-# Person Detector v2 INT8 ONNX — 선생님 제공 코드 기반 Legacy
+# Person Detector v2 INT8 ONNX (선생님 제공 코드 기반, Legacy)
 
-> 이 폴더는 선생님이 제공한 결과 코드와 초기 v2 모델을 바탕으로 2026-08-07에 수행한 임시 경량화 이력입니다. 우리 팀이 이후 직접 설계한 최종 후보가 아닙니다. 전체 INT8 발전 과정은 상위 폴더의 `2026-08-13_int8-model-evolution-and-finalists`, 현재 Raspberry Pi 시험은 `2026-08-13_results4-pi-model-variants`를 사용하세요.
+> **2026-08-07의 경량화 연습 기록입니다.** 선생님이 제공한 결과 코드와 초기 v2 모델로 "PyTorch → ONNX → INT8" 절차를 처음 돌려 본 것이고, 직접 설계한 모델이 아닙니다. INT8이 발전한 과정은 [`int8-model-evolution`](../2026-08-13_int8-model-evolution-and-finalists/)에, 팀 최종 모델은 [`05_final-release`](../../05_final-release/)에 있습니다.
 
-## Description
+## 변환 과정
 
-Person detection model converted from PyTorch to ONNX
-and quantized to INT8 format.
+| 순서 | 스크립트 | 하는 일 | 결과 |
+|---:|---|---|---|
+| 1 | `convert_to_onnx.py` | `person_detector_v2_best.pth`를 ONNX(opset 17)로 변환 | `person_detector_v2_best.onnx` (+ `.onnx.data`) |
+| 2 | `verify_onnx.py` | FP32 ONNX 확인 | |
+| 3 | `quantize_int8.py` | calibration 이미지 최대 100장으로 정적 INT8 양자화 (activation·weight 모두 QInt8) | `person_detector_v2_best_int8.onnx` |
+| 4 | `int8.onnx.test.py` | INT8 모델을 ONNX Runtime으로 실행 | 통과 |
 
-## Model Files
+## 입출력
 
-### FP32 Model
+| | shape |
+|---|---|
+| 입력 | `[batch, 3, 240, 320]` |
+| 출력 | `[1, 5, 5, 30, 40]` (anchor 5개 × 값 5개 × 30×40 grid) |
 
-- person_detector_v2_best.onnx
+## 그 밖의 파일
 
-Original ONNX model.
+- `person_detector_model.py`, `person_detector_training_v2.ipynb`: 모델 구조와 학습 노트북
+- `export_current_checkpoint.py`, `person_detector_v2_script.pt`: 카메라 연동용 TorchScript 내보내기
+- `camera_detection_v2.py`: OpenCV 카메라 시험 코드
+- `person_detector_v2_last.pth`: 마지막 epoch 체크포인트
 
-### INT8 Model
-
-- person_detector_v2_best_int8.onnx
-
-Quantized INT8 model for lightweight inference.
-
-## Conversion Pipeline
-
-
-## Test Result
-
-ONNX Runtime inference test completed successfully.
-
-Input:
-
-
-[batch, 3, 240, 320]
-
-
-Output:
-
-
-(1, 5, 5, 30, 40)
-
-
-## Target Device
-
-- Raspberry Pi
-- OpenCV camera detection system
+정답 라벨로 잰 정확도와 Raspberry Pi 속도는 이 단계에서 측정하지 않았습니다.

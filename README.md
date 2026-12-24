@@ -1,51 +1,74 @@
-# 2026 Summer Vacation Projects
+# RC카 사람 탐지 프로젝트
 
-2026년 여름방학 동안 진행한 개발 프로젝트와 실험 기록, 그리고 이후의 회고와 개인 개발을 정리하는 개인 저장소입니다.
+**Raspberry Pi 4만 달린 RC카가 카메라로 사람을 찾아, 위치와 거리를 화면에 표시하는 프로젝트입니다.**
+사람을 찾는 AI 모델을 처음부터 직접 설계했고, Pi 4에서 실제로 재면서 더 빠르고 정확하게 고쳤습니다.
 
-## 지금 상태 (2026-12-13)
-
-| 항목 | 상태 |
+| | |
 |---|---|
-| RC카 탑재 모델 | `S1_HN2 320×240 FP32` (Pi 4 약 74 ms) · 2026-12-06 TAIL004에서 교체 |
-| 다음 탑재 후보 | **rc_detector v2 B (`p3_kd_B_s1`)**: Pi 4 58.6 ms, 모든 평가셋에서 S1_HN2보다 mAP 높음(test +0.072), KPI 10/12 · 차 등록·전환은 승인 대기 |
-| RC카 런타임 | [`rc_car_v2/`](./rc_car_v2/): 하드웨어 독립 C++ 런타임 + Qt UI ([`SPEC.md`](./SPEC.md)) |
+| 기간 | 2026-07 ~ 08 팀 프로젝트 → 2026-11 ~ 12 개인 개발 · 전시회(2026-11-25) · **2026-12-24 마무리** |
+| 담당 | 팀 프로젝트에서 **AI 파트**, 이후 개인 개발에서 AI 모델 v2와 차량 프로그램(C++) |
+| 장비 | Raspberry Pi 4B(GPU 없음), PiCar-X 차체, OV5647 카메라, BNO055 방향 센서 |
+| 기술 | Python · PyTorch · ONNX Runtime · C++20 · OpenCV · Qt6 |
 
-## 최근 기록 (최신순)
+## 결과
 
-| 날짜 | 내용 | 바로가기 |
+![Pi 4 처리 시간과 정확도 비교](docs/images/result_speed_accuracy.png)
+
+- **속도:** 팀 프로젝트의 최종 모델은 Pi 4에서 한 장에 155 ms가 걸렸습니다. 마지막에 만든 모델 B는 **58.6 ms(초당 17장)**입니다.
+- **정확도:** 모델 B는 차에 실린 모델보다 네 가지 시험 사진에서 모두 정확합니다. 끝까지 아껴 둔 시험 사진(1회만 사용)에서도 mAP가 0.245에서 **0.317**로 올랐습니다.
+- **지금 차의 기본 모델은 `S1_HN2`입니다.** 모델 B는 설정에 등록해 두었고, 실제 차 화면에서 확인하는 단계가 남아 기본으로 바꾸지 않았습니다.
+
+## 어떻게 동작하나
+
+```mermaid
+flowchart LR
+  CAM["카메라<br/>초당 30장"] --> AI["사람 탐지 AI<br/>ONNX Runtime"]
+  AI --> TRK["추적·거리 계산"]
+  IMU["방향 센서"] --> TRK
+  GPS["GPS (없어도 동작)"] --> TRK
+  TRK --> UI["화면<br/>박스·거리·지도"]
+  TRK --> SAFE["안전 장치<br/>비상 제동·신호 끊김 정지"]
+  KEY["사람의 조종"] --> SAFE --> MOTOR["모터·조향"]
+```
+
+기본은 사람이 조종하고, AI 결과는 화면에 표시합니다. AI가 모터에 관여하는 기능(비상 제동, 사람 따라가기)은 따로 켜야 하며 실제 바닥에서는 시험하지 않았습니다.
+
+## 풀었던 문제
+
+| 문제 | 한 일 | 결과 |
 |---|---|---|
-| 2026-12-13 | **detector v2 Phase 3 완료**: KD + seed 2 평가로 최종 모델 B 선정, 운영 임계값 0.25, Pi 4 최종 벤치 | [`FINAL_REPORT.md`](./rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md) · [`PHASE3_REPORT.md`](./rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/PHASE3_REPORT.md) |
-| 2026-12-10 ~ 12 | detector v2 Phase 2b 본학습(100 epoch), 후보 C·B 선정 | [`PHASE2B_REPORT.md`](./rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/PHASE2B_REPORT.md) |
-| 2026-12-08 ~ 10 | detector v2 시작: Pi 4 지연 지도, 기준선, Phase 1 스크리닝, Phase 2a 옵티마이저 점검(AdamW) | [연구 폴더 README](./rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/) |
-| 2026-12-08 | 수업 자료 선생님 모델과 같은 조건 비교: mAP 2.8배, 1.8배 빠름, 9분의 1 크기 | [`TEACHER_BASELINE.md`](./rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/TEACHER_BASELINE.md) |
-| 2026-12-06 | Pi 4 모델 21종 재비교, RC카 모델을 S1_HN2로 교체, 모델 Zoo와 재학습 가이드 | [`2026-12-06_pi4-model-zoo`](./rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/) |
-| 2026-12-06 | RC카 런타임 v2 (Phase 1 코어, Phase 2 Qt UI, Phase 3 모델 선택) | [`rc_car_v2/`](./rc_car_v2/) · [`SPEC.md`](./SPEC.md) |
-| 2026-11-25 | 회고: 의사결정 기록, R46 오류 분석, 개인 개발 로드맵 | [`06_retrospective`](./rc-car-person-detection/06_retrospective/) · [`07_post-project`](./rc-car-person-detection/07_post-project/) |
-| 2026-08-06 ~ 08-21 | 팀 프로젝트: 개발, 실험, 경량화, 릴리스(TAIL004) | [`rc-car-person-detection/`](./rc-car-person-detection/) `01` ~ `05` |
+| 공개 데이터의 학습용과 시험용에 같은 사진이 섞여 있었음 (1,283건) | 원본 사진 단위로 15,384장을 다시 나눔 | 같은 원본이 양쪽에 들어가는 일을 없앰 ([D9](rc-car-person-detection/06_retrospective/2026-11-25_decision-record/)) |
+| 모델을 INT8로 줄이자 **사람이 없는 화면에서 오탐 273~406개** 발생 | 어느 층이 약한지 구간별로 시험해 Conv 19개만 줄임 | 크기 47% 감소, 원래 출력의 97.9% 유지 ([기록](rc-car-person-detection/03_lightweight-deployment/)) |
+| 줄인 모델이 Pi 4에서 정말 빠른지 재지 못한 채 팀 프로젝트가 끝남 | 하드웨어를 가져와 모델 21종을 같은 조건으로 측정 | **INT8이 오히려 7% 느림**을 확인. 팀 최종 모델(155 ms) 대신 입력이 작은 FP32 모델(75 ms)을 차 기본으로 정함 ([모델 Zoo](rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/)) |
+| 새로 설계한 모델의 정확도가 예전보다 낮게 나옴 (mAP 0.203) | 구조가 아니라 학습 방법을 의심해 옵티마이저만 바꿔 비교 | 같은 구조로 0.275. 이후 긴 학습과 지식 증류로 0.325 ([보고서](rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md)) |
+| GPS 연결이 끊기면 프로그램이 죽고, 그때 모터가 계속 돌 수 있었음 | 장치마다 따로 도는 구조로 차량 프로그램을 새로 작성 | GPS나 방향 센서가 없어도 동작하고, 오류나 연결 끊김에도 모터를 멈춤 ([`rc_car_v2`](rc_car_v2/)) |
 
-## 저장소 구조
+## 둘러보기
 
-| 폴더 | 내용 |
+| 알고 싶은 것 | 볼 곳 |
 |---|---|
-| [`rc-car-person-detection/`](./rc-car-person-detection/) | 사람 탐지 AI 파트 전체 기록: 데이터, 모델 설계, 학습 실험, 경량화, 릴리스, 회고, 이후 개인 개발 |
-| [`rc_car_v2/`](./rc_car_v2/) | 하드웨어 독립 RC카 런타임 (C++, Qt6, ONNX Runtime). 설계는 [`SPEC.md`](./SPEC.md) |
-| [`rc_car_cpp/`](./rc_car_cpp/) | 원본 협업 저장소(`GGulBe/rc-car-project`)에서 가져온 하드웨어 드라이버 C++ 코드 (모터, PWM, GPIO, IMU) |
-| [`legacy_pi_qt_gps/`](./legacy_pi_qt_gps/) | 2026-12-06 Pi에서 가져온 기존 소스 스냅샷 (원본은 수정하지 않음) |
+| **왜 그렇게 결정했나** | [의사결정 기록 D1~D22](rc-car-person-detection/06_retrospective/2026-11-25_decision-record/) |
+| **AI 모델** | [AI 파트 안내](rc-car-person-detection/) → [v2 최종 보고서](rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md) |
+| **차량 프로그램 (C++)** | [`rc_car_v2` 안내](rc_car_v2/) → [구조 설계](rc_car_v2/docs/ARCHITECTURE_V3.md) |
+| **바로 쓸 수 있는 모델** | [Pi 4 모델 Zoo](rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/) (파일, 성능표, Python 예제) |
+| **전체 흐름과 용어** | [프로젝트 연표·모델 계보·용어집](docs/PROJECT_HISTORY.md) |
 
-## RC Car Person Detection
+```text
+├─ rc-car-person-detection/   AI: 데이터 → 모델 → 실험 → 경량화 → 릴리스 → 회고 → 개인 개발 (01~07 순서)
+├─ rc_car_v2/                 차량 프로그램: 카메라, AI, 센서, 조종, 화면 (C++20, Qt6)
+├─ legacy/                    팀 프로젝트와 11월까지의 차량 코드 (보관용)
+└─ docs/                      연표·용어집, 점검 기록, 그림
+```
 
-Raspberry Pi 4 + PiCar-X 기반 RC카에서 실시간으로 사람을 탐지하기 위한 경량 객체 탐지 모델을 처음부터 설계하고 배포한 AI 파트 기록입니다.
+## 한계와 하지 못한 것
 
-- 프로젝트 폴더: [`rc-car-person-detection/`](./rc-car-person-detection/)
-- 원본 협업 저장소: `GGulBe/rc-car-project` · 브랜치 `ai-model` · 기준 커밋 `76c814c5ee31d6903c48ba61b9ebbc59e7d55047`
-- 방학 최종 릴리스 모델: TAIL004 (R46 448×336 기반 선택적 INT8, 0.70 MiB)
-- 개발 흐름: 데이터 감사 → 모델 설계 → 반복 학습·비교 → ONNX/INT8 경량화 → Raspberry Pi 실차 벤치마크 → 최종 모델 선정
+- **실제 차에서 모델 B를 확인하지 못했습니다.** 속도는 Pi 4에서, 정확도는 PC에서 쟀습니다.
+- **비상 제동과 사람 따라가기는 모의 주행까지만 확인했습니다.** 화면에 표시되는 거리도 바닥에서 줄자로 다시 맞춰야 합니다. 지금 보정값은 카메라 높이 약 0.9 m에 해당해 실제 차와 맞지 않습니다.
+- **멀리 있는 작은 사람은 잘 찾지 못합니다.** 모델 B도 키 16~32픽셀인 사람은 약 34%만 찾습니다.
+- 새 GPS 모듈의 위치 수신, 부팅 시 자동 실행, Pi 5 비교는 하지 못했습니다.
 
-| 핵심 숫자 (방학 프로젝트 기준) | 값 |
-|---|---|
-| 데이터 | 15,384장, 사람 박스 113,460개, split 간 누수 0 |
-| 모델 | DSConv + Residual · FPN48(P2~P5) · anchor-free, 약 32만 파라미터 |
-| R46 (Valid) | mAP50:95 0.262 · Precision 0.817 · Recall 0.413 |
-| TAIL004 | INT8 Conv 19개, 크기 47% 감소, FP32 출력 보존 97.90% |
+## 팀과 출처
 
-> 저장소에서는 연구회 선배를 "선생님"으로 표기합니다. 날짜 폴더는 그 시점의 기록이며, 이후 확인한 사실은 날짜를 적은 추가 노트로 덧붙입니다.
+- 팀 프로젝트 원본 저장소는 `GGulBe/rc-car-project`입니다. 좌표 변환·GPS·지도는 [@GGulBe](https://github.com/GGulBe), 모터·조향·방향 센서 제어는 [@WooSICK](https://github.com/WooSICK), AI 파트는 [@Newvvi](https://github.com/Newvvi)가 맡았습니다.
+- 학습 사진은 공개 데이터셋(Kaggle/Roboflow, COCO)을 썼습니다. 사진과 데이터셋은 저장소에 올리지 않았습니다.
+- 문서의 "선생님"은 수업과 조언을 해 준 연구회 선배입니다.

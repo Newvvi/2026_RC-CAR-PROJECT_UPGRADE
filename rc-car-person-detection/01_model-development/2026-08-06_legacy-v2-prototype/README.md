@@ -12,6 +12,6 @@
 
 ## 사용 시 주의
 
-- 현재 추천 모델이 아닙니다.
-- 최신 실험 결과와 직접 비교하지 않습니다.
-- 현재 코드는 상위 폴더의 `2026-08-12_custom-anchor-free-detector`를 사용합니다.
+- 추천 모델이 아닙니다. 데이터와 평가 기준이 달라 이후 실험 결과와 직접 비교할 수 없습니다.
+- 이름의 "v2"는 당시 버전 번호이며, 2026-12에 새로 만든 [detector v2](../../07_post-project/2026-12-08_detector-v2-research/)와 다른 모델입니다.
+- 이 다음 단계의 코드는 [`2026-08-12_custom-anchor-free-detector`](../2026-08-12_custom-anchor-free-detector/)입니다.

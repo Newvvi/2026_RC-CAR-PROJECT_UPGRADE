@@ -1,5 +1,9 @@
 # 2026-08-18 Results27 ONNX / Selective INT8 경량화
 
+> **2026-08-18 시점의 기록입니다.** 여기서 찾은 "앞단은 FP32, 뒷단만 INT8" 방법을 R46에 적용한 것이 팀 최종 모델 [`TAIL004`](../2026-08-20_r46-tail004-final/)입니다. `results27`(640×480)은 Pi 4에서 FP32 309 ms로 실시간에 쓰기에는 느렸습니다(2026-12-06 실측).
+>
+> **"21~27 FPS"는 AI 추론 속도가 아닙니다.** 당시 통합 프로그램의 FPS는 카메라 화면을 다시 그리는 메인 루프의 속도이고, AI는 별도 스레드에서 돕니다(보관된 [`main.cpp`](../../../legacy/team_deployed_2026-11-25/rc_car_cpp/main.cpp)의 `measuredFps`). 같은 모델의 추론은 Pi 4에서 106 ms, 초당 약 9회입니다.
+
 ## 목적
 
 현재 accuracy champion인 results27 640×480 모델을 Raspberry Pi 4에서 사용할 수 있도록 ONNX 변환과 INT8 경량화를 수행했다.
@@ -95,6 +99,8 @@ dtype와 calibration 방식을 바꾸는 것만으로는 results27을 안정적�
 - backbone + FPN retain@0.17: 약 79.68%
 - no head retain@0.17: 약 79.68%
 
+(backbone + FPN과 no head는 양자화 대상이 같아 결과 파일도 완전히 같다.)
+
 Round 1과 Round 2보다는 개선됐지만 최종 배포 수준에는 부족했다.
 
 이 결과를 통해 backbone 내부에서도 PTQ 민감도가 다를 가능성이 있다고 판단했다.
@@ -134,7 +140,7 @@ Backbone Conv node를 순서대로 Q1, Q2, Q3, Q4로 나눠 부분 양자화했�
 
 주요 결과:
 
-- file size: 약 0.73 MB
+- file size: 약 0.73 MiB
 - retain@0.15: 약 96.35%
 - retain@0.17: 약 97.42%
 - retain@0.20: 약 96.47%
@@ -157,13 +163,13 @@ Backbone Conv node를 순서대로 Q1, Q2, Q3, Q4로 나눠 부분 양자화했�
 
 120개 validation image 기준 Q3 + Q4:
 
-- size: 약 0.73 MB
+- size: 약 0.73 MiB
 - retain@0.17: 약 96.19%
 - IoU: 약 0.9704
 
 Q2 + Q3 + Q4:
 
-- size: 약 0.69 MB
+- size: 약 0.69 MiB
 - retain@0.17: 약 96.08%
 
 Q2까지 INT8 범위를 넓히면 파일은 약간 더 작아지지만:
@@ -193,8 +199,8 @@ Q2까지 INT8 범위를 넓히면 파일은 약간 더 작아지지만:
 
 대략적인 비교:
 
-- results27 FP32: 약 1.39 MB
-- results27 Q3+Q4 Mixed INT8: 약 0.76 MB
+- results27 FP32: 약 1.33 MiB
+- results27 Q3+Q4 Mixed INT8: 약 0.73 MiB
 
 약 45% 수준의 파일 크기 감소를 얻었다.
 
@@ -371,4 +377,6 @@ FP32 reference:
 
 results20 / results27 비교:
 
-`comparison/`
+`comparison/` (모델은 `models/`와 `2026-08-16_results20-camera-validation/models/`의 원본을 사용)
+
+원본 checkpoint: [`results27/stage1_640_seed11`](../../02_training-experiments/2026-08-18_r25-r31-and-longrun-study/results27/stage1_640_seed11/) (해시와 출처는 `source/SOURCE_PROVENANCE.json`)

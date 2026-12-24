@@ -1,5 +1,7 @@
 # RC-Car Person Detector — Model Design V1
 
+> **설계 초안(V1)입니다.** 실험을 거쳐 확정한 값은 FPN 48채널(초안 64), expansion 2.0, box loss 2.0, center radius 1.5이고, 검출 레벨은 P2~P5입니다. 근거는 [Round 1](../../../02_training-experiments/2026-08-13_round1-six-laptop-study/)과 [Round 3](../../../02_training-experiments/2026-08-14_round3-30epoch-screening-and-longrun-plan/)에 있습니다.
+
 ## 1. 목표
 
 - RC카 전방 카메라에서 사람 한 클래스만 탐지한다.

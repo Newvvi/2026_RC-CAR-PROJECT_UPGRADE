@@ -1,5 +1,7 @@
 # results.14 기반 홈 최종 성능 탐색
 
+> **2026-08-14 시점의 계획입니다.** 결과: 1단계(`home_final_s1_continue_results14_to100`)의 epoch 35가 mAP50:95 **0.2607**로 320×240 v1 모델 중 가장 높았습니다. 이후 문서의 `results20`, `S1`이 이 모델이고, 여기에 hard-negative 학습을 더한 `S1_HN2`가 최종 차 탑재 모델입니다.
+
 기준일: 2026-08-14
 
 데이터: `data/processed/v1_grouped`
@@ -109,8 +111,8 @@ results/home_final_search/home_final_search_v1/final_candidate/selection.json
 
 - `configs/`: 세 단계 학습 설정
 - `plans/home_final_search.json`: 단계 순서와 시간 상한
-- `scripts/28_run_home_final_search.py`: 전역 최고 선택·재개·시간 제한 실행기
-- `scripts/29_summarize_home_final_search.py`: 후보 비교표 생성
+- [`scripts/28_run_home_final_search.py`](../../01_model-development/2026-08-12_custom-anchor-free-detector/scripts/28_run_home_final_search.py) (01 폴더에 보관): 전역 최고 선택·재개·시간 제한 실행기
+- [`scripts/29_summarize_home_final_search.py`](../../01_model-development/2026-08-12_custom-anchor-free-detector/scripts/29_summarize_home_final_search.py) (01 폴더에 보관): 후보 비교표 생성
 - `reference/results14_seed11/`: 출발 checkpoint, config, device, history와 provenance
 - `reference/results7_home_87e/`: 중단 판단의 근거가 된 config, device, history와 runner log
 

@@ -1,6 +1,6 @@
 # 탐지 모델 v2 연구 계획 — RESEARCH_SPEC (확정, 2026-12-08)
 
-**상태: 확정(Approved, 2026-12-08).** §0의 사용자 결정에 따라 Phase 0을 진행합니다. §1~§11은 조사 기록이고, 결정과 충돌하는 부분은 §0이 우선합니다.
+**상태: 확정(Approved, 2026-12-08), 연구 완료(2026-12-13, 결과는 [FINAL_REPORT.md](FINAL_REPORT.md)).** §0의 사용자 결정에 따라 Phase 0을 진행합니다. §1~§11은 조사 기록이고, 결정과 충돌하는 부분은 §0이 우선합니다.
 
 - 범위: **Raspberry Pi 4B(ORT 1.29 C++ CPU EP) 한 가지 환경**에서 도는 실시간 `person` 단일 클래스 탐지 모델. 대상은 ① RC카 `rc_car_v2` ② 단독 Pi 4 보드를 쓰는 별도 탐지 프로젝트입니다. Pi 5 등 다른 하드웨어는 설계·튜닝 대상이 아닙니다.
 - 용어: **수업 모델**은 선생님(연구회 선배)이 수업 자료로 준 모델입니다([`TEACHER_BASELINE.md`](../2026-12-06_pi4-model-zoo/TEACHER_BASELINE.md)). **증류 교사**는 지식 증류(KD)에 쓸 큰 모델입니다. 두 용어를 섞어 쓰지 않습니다.
@@ -122,7 +122,7 @@
 ### 4.4 환경 (2026-12-08 확인)
 
 - **로컬 PC**: Intel 16 threads, Python 3.14, torch 2.13 CPU, ORT 1.28. onnx는 venv `~/.venvs/rc-onnx-export`에만 있고, ultralytics·pycocotools는 설치돼 있지 않습니다.
-- **Pi 4** (`h2au1@192.168.0.43`): 접속 정상, 42°C, throttled 0x0, rc_bench 빌드 있음. ORT는 C++ 1.29(rc_bench), Python 1.27(prof.py)입니다.
+- **Pi 4**: SSH 접속 정상, 42°C, throttled 0x0, rc_bench 빌드 있음. ORT는 C++ 1.29(rc_bench), Python 1.27(prof.py)입니다.
 - **Colab**: 96.63 CU. 2026년 제3자 측정으로 T4는 1.15~1.19 CU/h, L4는 1.71~1.94 CU/h입니다. 계획은 보수적으로 T4 1.5 CU/h(≈64시간)로 잡고, 첫 세션에서 실측해 보정합니다.
 - **Drive**: 검색해 보니 데이터셋과 Colab 노트북이 아직 없습니다.
 - **Claude in Chrome**: 이 세션에는 연결돼 있지 않습니다. 그래서 Colab 셀 실행은 사용자가 하거나, 확장을 연결해야 합니다.
@@ -284,7 +284,7 @@ YOLO 연산량 환산 [추정]: 공식 GFLOPs(640×640)를 320×240 픽셀 수�
 
 ## 14. 출처
 
-- 저장소: `SPEC.md` §14~16, `07_post-project/2026-12-06_pi4-model-zoo/{README,RETRAINING_GUIDE,TEACHER_BASELINE}.md`, `results/{act_probe_latency.csv, pi4_profile.txt}`
+- 저장소: `rc_car_v2/docs/SPEC_V2.md`(당시 루트 `SPEC.md`) §14~16, `07_post-project/2026-12-06_pi4-model-zoo/{README,RETRAINING_GUIDE,TEACHER_BASELINE}.md`, `results/{act_probe_latency.csv, pi4_profile.txt}`
 - 코드: `01_model-development/2026-08-12_custom-anchor-free-detector/src/rc_detector/` (backbone, fpn, head, assignment, losses, metrics, dataset, training)
 - 실험: `02_training-experiments/*` (round1~3, R22~R50, hard-negative), `06_retrospective/*` (D5·D8·D9·D10, R46 오류 분석), `05_final-release/2026-08-20_tail004/{MODEL_CARD,INTEGRATION_CONTRACT}.md`, `04_team-integration/.../PERSON_DISTANCE_ESTIMATION.md` (발끝점 = 박스 아래 변 중심)
 - 로컬 보관소: `Desktop/folder/2026_01/deeplearning/` (v1_grouped, `split_manifest.csv`, 수업 노트북 `00_FINAL_RELEASE/class model/`, `06_datasets/`)
