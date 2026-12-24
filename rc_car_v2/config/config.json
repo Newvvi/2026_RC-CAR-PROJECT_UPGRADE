@@ -153,7 +153,7 @@
   },
 
   "calibration": {
-    "// source": "legacy_pi_qt_gps/current_2026-11-25/rc_car_cpp/main.cpp:98-126 (448x336 scaled)",
+    "// source": "legacy/team_deployed_2026-11-25/rc_car_cpp/main.cpp:98-126 (448x336 scaled)",
     "base_width": 448,
     "base_height": 336,
     "ground_pixels": [[133, 259], [315, 259], [189, 147], [259, 147]],
