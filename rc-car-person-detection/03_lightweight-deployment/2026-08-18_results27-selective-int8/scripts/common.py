@@ -51,7 +51,9 @@ def load_source_model():
     add_project_src()
     from rc_detector.model import PersonDetector
 
-    ckpt_path = package_root() / "source" / "results27_best_e52.pt"
+    # 원본 checkpoint는 학습 실험 폴더에 한 부만 보관한다 (source/SOURCE_PROVENANCE.json의 SHA-256과 같음)
+    ckpt_path = package_root().parents[1] / "02_training-experiments" / "2026-08-18_r25-r31-and-longrun-study" \
+        / "results27" / "stage1_640_seed11" / "checkpoints" / "best.pt"
     ckpt = torch_load_checkpoint(ckpt_path)
     cfg = ckpt.get("config", {})
 

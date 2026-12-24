@@ -1,11 +1,17 @@
 # rc_car_v2 → V3 런타임 아키텍처 (청사진)
 
-- 상태: **승인됨 (2026-12-11)**. §14 D1–D4는 권고안 그대로 확정했다. Step 2 구현은 브랜치 `rc-v3/step2-core`에서 진행한다.
+- 상태: **승인됨 (2026-12-11)**. §14 D1–D4는 권고안 그대로 확정했다. Step 2 구현은 브랜치 `rc-v3/step2-core`에서 진행했고, 2026-12-13 `13d4b62`로 main에 병합했다. 이후 작업은 main 기준이다(브랜치는 2026-12-20 삭제).
+- **구현 상태 (2026-12-24 정리)**
+  - Step 2(코드): 완료. 단위·스트레스 테스트를 포함한 CTest 20개가 통과한다. ROI 확대, CSV, 녹화는 기본 꺼짐이다.
+  - Step 3(§12 실측·바닥 시험): 하지 않았다. 그래서 `V3_BENCH_REPORT.md`는 없고, §0과 §3의 [목표] 값은 **실측으로 확인하지 않은 설계 목표**다.
+  - 시스템 변경(§4.3): S1–S3를 2026-12-13 차량 Pi에 적용했다. §0-1과 F8(UART 콘솔), F9(w1-gpio)는 이것으로 해결했다. 결과는 [`HARDWARE_SETUP.md`](HARDWARE_SETUP.md) 3장에 있다.
+  - v2 모델 B는 2026-12-13에 `rc_v2_B_320`으로 등록했다(비활성). 기본 모델은 `s1_hn2_320`이다.
+  - `tools/pi_probe/`(부록 C)는 저장소에 넣지 않았다.
 - 작성일: 2026-12-11
 - 기준 커밋: `8cbfc13` (main). Pi 개발본 `~/rc_car_v2_dev/rc_car_v2` 65개 파일 md5가 일치함을 확인했다.
 - 대상 HW: Raspberry Pi 4B Rev 1.5 (Cortex-A72 ×4 @1.8 GHz, 3.7 GiB), ov5647, BNO055, SunFounder Robot HAT (0x14), USB/UART GPS
 - 입력 문서:
-  - 루트 `SPEC.md`
+  - `rc_car_v2/docs/SPEC_V2.md` (당시 루트 `SPEC.md`)
   - `rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/` 의 `RESEARCH_SPEC.md`, `LATENCY_MAP.md`, `PHASE1_REPORT.md`, `FINAL_REPORT.md`, `PI_DEPLOY_GUIDE.md`, `src/rc_detector_v2/*`, `configs/*`
   - `07_post-project/2026-12-06_pi4-model-zoo/manifest.json`
 
@@ -32,9 +38,8 @@
 
 조사 중 새로 드러난 사실. 상세는 §2.4, 결정은 §14에 정리했다.
 1. **UART GPS 포트에 로그인 콘솔이 붙어 있다.** `serial-getty@ttyS0.service`가 active이고 cmdline은 `console=ttyS0,115200`이다. UART GPS를 연결하면 agetty와 GpsService가 같은 tty를 나눠 읽게 되어 NMEA가 깨질 수 있다. 보존 대상인 GPS 기능에 직접 걸리는 위험이다.
-2. **"BNO055 속도 추정"은 현재 코드에 없다.** Euler(0x1A)와 CALIB(0x35)만 읽는다. V3에서 처음 설계한다(§6.3).
-3. **캘리브레이션이 물리적으로 맞지 않을 수 있다.** 4점 H는 자기 점을 정확히 재현한다. 그러나 핀홀 분해(주점 (224, 150–190))로는 카메라 높이 ≈ 0.87–0.95 m, f ≈ 198–216 px(HFOV ≈ 92–97°)가 나온다. RC카 카메라 높이(대략 0.1–0.2 m)와 맞지 않는다. 보존 원칙에 따라 **수정하지 않는다.** 대신 AEB와 추종 기능을 실제 바닥에서 쓰기 전에 줄자 검증을 Step 3 관문으로 둔다(§2.5, R4).
-4. 현재 앱의 추론 시간은 bench보다 7–10 ms 느리다. `videoconvert`(코어 하나의 25%), GUI, w1 커널 스레드(8.3%)가 ORT worker와 같은 코어를 나눠 쓰기 때문이다. 코어 고정만으로 bench 수준까지 회복할 수 있다고 본다.
+2. **캘리브레이션이 물리적으로 맞지 않을 수 있다.** 4점 H는 자기 점을 정확히 재현한다. 그러나 핀홀 분해(주점 (224, 150–190))로는 카메라 높이 ≈ 0.87–0.95 m, f ≈ 198–216 px(HFOV ≈ 92–97°)가 나온다. RC카 카메라 높이(대략 0.1–0.2 m)와 맞지 않는다. 보존 원칙에 따라 **수정하지 않는다.** 대신 AEB와 추종 기능을 실제 바닥에서 쓰기 전에 줄자 검증을 Step 3 관문으로 둔다(§2.5, R4).
+3. 현재 앱의 추론 시간은 bench보다 7–10 ms 느리다. `videoconvert`(코어 하나의 25%), GUI, w1 커널 스레드(8.3%)가 ORT worker와 같은 코어를 나눠 쓰기 때문이다. 코어 고정만으로 bench 수준까지 회복할 수 있다고 본다.
 
 ---
 
@@ -504,7 +509,7 @@ struct WorldState {                                           // Seqlock, 약 3 
 
 ```
 rc_car_v2/
-├─ ARCHITECTURE_V3.md                       (이 문서)
+├─ docs/ARCHITECTURE_V3.md                  (이 문서)
 ├─ CMakeLists.txt                     CHG   새 소스와 테스트, RC_SANITIZE=address|thread|undefined 옵션, NEON 자동 감지
 ├─ config/config.json                 CHG   선택 섹션 추가 (runtime/tracker/fusion/control/telemetry). 기본값 = V2 동작
 ├─ src/
@@ -729,7 +734,7 @@ void setForwardInhibit(const std::string& src, bool on, const std::string& reaso
 void setOwner(CmdOwner);                            // owner가 아닌 쪽의 이동 명령은 거부. stop과 emergencyStop은 항상 허용
 ```
 - 기존 20 ms 워치독 tick이 필요한 named heartbeat 타임아웃을 함께 검사한다.
-- PFC가 멈추면 heartbeat 700 ms와 `driveAt` lease 600 ms 가운데 먼저 끝나는 쪽이 차를 세운다.
+- PFC가 멈추면 `pfc` heartbeat 250 ms(`control.heartbeat_ms`, 범위 60–2000)와 `driveAt` lease 600 ms 가운데 먼저 끝나는 쪽이 차를 세운다. 700 ms는 `ui` heartbeat(`drive.heartbeat_timeout_ms`) 값이다.
 
 ### 6.4 목표 4: v2 모델 전체 지원과 적응형 런타임
 
@@ -829,7 +834,7 @@ void setOwner(CmdOwner);                            // owner가 아닌 쪽의 �
 |---|---|---|---|
 | 카메라 정지 또는 분리 | stall 1500 ms (기존) | Fault → `camera` inhibit (기존), PF 종료 | test_no_hardware, test_policy_modes |
 | AI 정지 또는 swap 실패 | DetBatch가 300 ms 이상 없음 | `perception` 전진 inhibit, 트랙 coast 후 만료, swap 롤백 | test_controller_safety |
-| PFC 정지 | `pfc` heartbeat 700 ms, lease 600 ms | 기존 워치독이 정지 | test_vehicle_autonomy |
+| PFC 정지 | `pfc` heartbeat 250 ms(`control.heartbeat_ms`), lease 600 ms | 기존 워치독이 정지 | test_vehicle_autonomy |
 | GUI 정지 | `ui` heartbeat 700 ms (기존) | 정지 (기존) | test_vehicle |
 | IMU Fault | 기존 failLimit | Ego는 명령 모델과 GPS로, CMC 끔, σ_v 증가 → AEB 여유 증가 | test_ego_estimator |
 | GPS 없음 | NO_GPS (기존) | Ego는 GPS 없이, MiniMap은 RADAR | test_gps_hotplug |
@@ -970,8 +975,8 @@ void setOwner(CmdOwner);                            // owner가 아닌 쪽의 �
 | D2 | 자율 속도 상한, 추종 거리, 정지 거리 | 35%, 1.5 m, 0.8 m | 확정: 기본값 유지, 모두 `config.json`에서 수정 가능 |
 | D3 | 시스템 변경 S0–S6 (§4.3) | Step 3 직전에 항목별로 다시 묻는다. S2(UART 콘솔 해제)는 강력 권장 | 확정: Step 2 완료 후 Step 3 직전에 항목별 승인 |
 | D4 | 캡처 해상도 | 기본 448×336 유지, 640×480은 ROI를 켤 때만 | 확정 |
-| D5 | 기본 모델 | 학습된 v2(Phase 2b, KD)를 Pi에 배포하기 전까지는 s1_hn2_320 유지. 배포는 PI_DEPLOY_GUIDE 절차를 따른다 |
-| D6 | 바닥 캘리브레이션 검증(줄자) 참여 | AEB와 PF 바닥 시험의 선행 조건 |
+| D5 | 기본 모델 | 학습된 v2(Phase 2b, KD)를 Pi에 배포하기 전까지는 s1_hn2_320 유지. 배포는 PI_DEPLOY_GUIDE 절차를 따른다 | B를 등록만 함(2026-12-13), 기본은 `s1_hn2_320` 유지 |
+| D6 | 바닥 캘리브레이션 검증(줄자) 참여 | AEB와 PF 바닥 시험의 선행 조건 | 하지 않음(Step 3 미실시) |
 
 ---
 
@@ -989,7 +994,7 @@ void setOwner(CmdOwner);                            // owner가 아닌 쪽의 �
   "fusion":   { "imu_rate_hz": 50, "lia_axis": "+x",
                 "speed_model": { "deadband_pct": 10, "mps_per_pct": 0.0 },
                 "zupt": { "cmd_zero_ms": 300, "gyro_dps": 2.0 }, "gps_speed_min_mps": 0.5 },
-  "control":  { "default_policy": "MANUAL",
+  "control":  { "default_policy": "MANUAL", "heartbeat_ms": 250,
                 "follow": { "distance_m": 1.5, "stop_distance_m": 0.8, "max_speed_pct": 35,
                             "kp": 20, "kd": 8, "accel_pct_per_s": 40, "hold_to_run": true, "lost_timeout_ms": 500 },
                 "aeb":    { "corridor_half_width_m": 0.25, "max_range_m": 4.0, "ttc_s": 1.0,
@@ -998,6 +1003,8 @@ void setOwner(CmdOwner);                            // owner가 아닌 쪽의 �
   "telemetry": { "csv_hz": 10, "dir": "~/rc_logs", "record_video": false, "video_bitrate": 2000000 }
 }
 ```
+
+> **주의 (알려진 문제 RC-08):** 이 스키마의 `fusion.lia_axis`와 `fusion.imu_rate_hz`를 `config.json`에 넣으면 `imu.forward_axis`(실제 기본 `"+y"`)와 `imu.poll_hz`를 경고 없이 덮어쓴다. 실제 `config.json`처럼 `imu.*`만 쓴다.
 
 `mps_per_pct`와 `wheelbase_m`가 0이면 미보정 상태다. 이 상태에서 PERSON_FOLLOW는 진입을 거부하고 보정 절차를 안내한다.
 

@@ -14,7 +14,18 @@
 | `results.36.zip` | 학교 6 | 1단계 640×480 · seed 14 | 29 | 0.2773 | 0.264 |
 | | | 2단계 → 320 미세조정 | 29 | 0.2009 | 0.145 |
 
-수치는 각 ZIP의 `history.csv`에서 Valid mAP50:95 최고 epoch를 뽑은 값이다. 일부 ZIP에는 이전 라운드 결과 폴더도 함께 들어 있다.
+수치는 각 ZIP의 `history.csv`에서 Valid mAP50:95 최고 epoch를 뽑은 값이다. 
+
+**ZIP 이름과 실험 이름은 다르다.** `results.33.zip`은 "33번째로 회수한 묶음"이라는 뜻이고, 다른 문서의 R33은 실험 `r33_res576_seed11_60e`다. 각 ZIP에는 위 장기학습 외에 같은 노트북에서 돌린 다음 실험이 checkpoint까지 함께 들어 있다.
+
+| ZIP | 함께 들어 있는 해상도 실험 (R32~R37) | 이전 라운드 |
+|---|---|---|
+| `results.33.zip` | **R33** 576×432 seed 11 (v1 최고 mAP 0.301) | baseline, R2-2, R3-2 |
+| `results.34.zip` | R32 512×384 seed 11 | school1, R2-1, R3-1 |
+| `results.35.zip` | R34 576×432 seed 14 | school5, R2-3, R3-3 |
+| `results.36.zip` | R37 768×576 seed 11 | school4, R2-6, R3-6 |
+| `results.37.zip` | R36 704×528 seed 11 | school3, R2-5, R3-5 |
+| `results.38.zip` | R35 640×480 seed 15 | school2(results.4), R2-4, R3-4 |
 
 ## 이 결과로 내린 판단
 

@@ -1,8 +1,12 @@
-# detector v2 연구 (2026-12-08 ~)
+# detector v2 연구 (2026-12-08 ~ 12-13, 완료)
 
 Raspberry Pi 4에서 **p50 ≤ 70 ms**로 도는 자체 설계 사람 검출기 rc_detector v2를 만드는 연구입니다. 목표는 차 배포 모델 S1_HN2(75.3 ms)를 대체하는 것입니다. YOLO는 비교군과 KD 교사로만 씁니다(RESEARCH_SPEC §0).
 
-## 현재 상태 (2026-12-13)
+> **결론:** 직접 설계한 B 모델(`p3_kd_B_s1`)이 차의 S1_HN2보다 모든 평가셋에서 정확하고(E1 mAP 0.254 → 0.325, test 0.245 → 0.317) 약 15 ms 빠릅니다(73.7 → 58.6 ms). 결과만 보려면 [FINAL_REPORT.md](FINAL_REPORT.md) §1~2를 읽으면 됩니다. 차 설정에는 등록만 했고, 실차 화면 확인과 전환은 프로젝트 종료(2026-12-24)까지 하지 않았습니다.
+
+**평가셋 이름:** E1 = 검증셋 1,531장, E2dev / E2final = 선생님 모델도 학습하지 않은 사진 235장 / 509장, E3 = COCO 일반 사진 2,686장, T = test 1,531장(1회만 사용).
+
+## 단계별 결과
 
 | 단계 | 상태 | 핵심 결과 | 문서 |
 |---|---|---|---|
@@ -12,7 +16,7 @@ Raspberry Pi 4에서 **p50 ≤ 70 ms**로 도는 자체 설계 사람 검출기 
 | E3 KPI 확정 | ✅ | mAP ≥ 0.25, 상반신·잘림 ≥ 0.45, 실내 ≥ 0.52 | PHASE2A_REPORT.md §6 |
 | Phase 2b 본학습 (100 ep) | ✅ | 공식 E1 C 0.323(KPI 첫 충족) · D 0.318 · B 0.301, 차 모델보다 E3 +0.08~0.10. 100 ep 유지, 과적합 없음 | PHASE2B_REPORT.md |
 | Phase 3 KD + seed 2 | ✅ | **최종 B (`p3_kd_B_s1`)**. seed 평균 E1 0.325, E3 0.257, T(test) 0.317, KPI 10/12(small R 목표 조정 후, 원래 기준 9/12). KD 효과 +0.023, 25.23 CU 사용 | PHASE3_REPORT.md |
-| Pi 4 / Pi 5 최종 벤치·배포 | 🔧 Pi 4 최종 벤치 완료 · ▶ 배포 대기 | Pi 4: B_s1 58.6 ms, S1_HN2 73.7 ms(같은 날). 운영 임계값 기본 0.25. 차 등록·전환은 사용자 승인 뒤 | PI_DEPLOY_GUIDE.md §5, PHASE3_REPORT.md §5–6 |
+| Pi 4 / Pi 5 최종 벤치·배포 | ✅ Pi 4 벤치 · ⏹ 전환·Pi 5는 하지 않음 | Pi 4: B_s1 58.6 ms, S1_HN2 73.7 ms(같은 날). 운영 임계값 기본 0.25. 차 등록 완료(12-13 `0135cd4`), 기본 모델 전환은 하지 않음 | PI_DEPLOY_GUIDE.md §5, PHASE3_REPORT.md §5–6 |
 
 ## 문서
 
@@ -27,7 +31,7 @@ Raspberry Pi 4에서 **p50 ≤ 70 ms**로 도는 자체 설계 사람 검출기 
 | [PHASE2B_REPORT.md](PHASE2B_REPORT.md) | Phase 2b 결과, 규칙 적용(Phase 3 후보), CU 실측·재추정, Phase 3 설정 |
 | [PHASE3_REPORT.md](PHASE3_REPORT.md) | Phase 3 결과: KD 효과, seed 평균 판정(최종 B), E2final·T(1회), 운영 임계값, Pi 4 최종 벤치 |
 | [PI_DEPLOY_GUIDE.md](PI_DEPLOY_GUIDE.md) | Pi 4/5 벤치마크 절차, rc_car_v2 등록·롤백 |
-| [FINAL_REPORT.md](FINAL_REPORT.md) | 최종 보고서 (배포 전). 차 등록·전환만 빈칸 |
+| [FINAL_REPORT.md](FINAL_REPORT.md) | **최종 보고서** (먼저 읽을 문서) |
 
 ## 폴더
 

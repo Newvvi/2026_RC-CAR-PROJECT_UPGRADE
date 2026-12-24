@@ -47,8 +47,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-V1_ROOT = Path(os.environ.get("RC_V1_ROOT", r"C:/Users/Parkj/Desktop/folder/2026_01/deeplearning/01_model/data/processed/v1_grouped"))
-WORK = Path(os.environ.get("RC_V2_BUILD", r"C:/Users/Parkj/Desktop/folder/2026_01/deeplearning/01_model/data/processed/rc_v2_build"))
+V1_ROOT = Path(os.environ.get("RC_V1_ROOT", Path.home() / "Desktop/folder/2026_01/deeplearning/01_model/data/processed/v1_grouped"))
+WORK = Path(os.environ.get("RC_V2_BUILD", Path.home() / "Desktop/folder/2026_01/deeplearning/01_model/data/processed/rc_v2_build"))
 ANN_URL = "http://images.cocodataset.org/annotations/annotations_trainval2017.zip"
 IMG_URL = "http://images.cocodataset.org/{split}/{file}"
 UA = {"User-Agent": "rc-v2-dataset-builder/1.0"}

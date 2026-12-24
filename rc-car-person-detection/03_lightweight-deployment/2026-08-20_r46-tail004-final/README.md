@@ -2,7 +2,9 @@
 
 ## 결과
 
-최종 배포 모델은 [`models/R46_448_TAIL004_INT8.onnx`](models/R46_448_TAIL004_INT8.onnx)이다.
+팀 프로젝트의 최종 배포 모델은 [`person_detector_tail004_int8.onnx`](../../05_final-release/2026-08-20_tail004/models/person_detector_tail004_int8.onnx)(TAIL004)이다.
+
+> **이후 결과 (2026-12-06):** Pi 4 실측에서 TAIL004는 155 ms, R46 FP32는 145 ms였다(3 threads). 선택적 INT8은 **파일 크기를 47% 줄이고 출력을 보존했지만 Pi 4에서 속도를 높이지는 못했다.** Cortex-A72에 INT8 내적 명령이 없기 때문이다. 근거: [`RETRAINING_GUIDE.md`](../../07_post-project/2026-12-06_pi4-model-zoo/RETRAINING_GUIDE.md) §2.1.
 
 ```text
 source checkpoint : r46_final448_seed15_100e / epoch 25
@@ -34,9 +36,9 @@ FP32 R46을 reference로 120장에 동일 전처리·threshold·NMS를 적용한
 
 | Variant | 크기 | FP32 대비 감소 | INT8 Conv | conf 0.25 보존율 | Mean IoU | Missed | Extra |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Q3Q4 control | 0.7287 MB | 45.11% | 15 | 97.71% | **0.9763** | 12 | 17 |
-| **TAIL004** | **0.7003 MB** | **47.25%** | **19** | **97.90%** | 0.9746 | **11** | **17** |
-| TAIL006 | 0.6921 MB | 47.87% | 21 | **98.28%** | 0.9728 | 9 | 19 |
+| Q3Q4 control | 0.7287 MiB | 45.11% | 15 | 97.71% | **0.9763** | 12 | 17 |
+| **TAIL004** | **0.7003 MiB** | **47.25%** | **19** | **97.90%** | 0.9746 | **11** | **17** |
+| TAIL006 | 0.6921 MiB | 47.87% | 21 | **98.28%** | 0.9728 | 9 | 19 |
 
 세 후보 모두 사전 보존성 gate에서 `PROJECT_STRONG_PASS`였다. TAIL006이 가장 작고 retain 수치도 높았지만 extra detection과 양자화 범위가 늘었다. 최종 선택은 라즈베리파이 실기 관찰까지 포함해 속도·검출 안정성의 중간점인 TAIL004로 고정했다. TAIL006은 연구 대안, Q3Q4는 회귀 확인용 control로 보존한다.
 
@@ -56,10 +58,9 @@ PC의 QDQ latency는 Raspberry Pi 결론으로 사용하지 않는다. 같은 PC
 
 ```text
 models/
-  R46_448_FP32_REFERENCE.onnx
   R46_448_Q3Q4_INT8_CONTROL.onnx
-  R46_448_TAIL004_INT8.onnx       # 최종 선택
   R46_448_TAIL006_INT8.onnx
+  (R46 FP32와 TAIL004는 05_final-release/2026-08-20_tail004/models/ 에 한 부만 보관)
 
 scripts/                          # export, selective quantization, 검증 코드
 reports/                          # node group, raw output·detection agreement

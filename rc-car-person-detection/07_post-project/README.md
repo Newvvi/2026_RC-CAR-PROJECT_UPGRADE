@@ -1,15 +1,18 @@
-# 07. 프로젝트 이후 개인 개발 (2026-11-25 시작)
+# 07. 프로젝트 이후 개인 개발 (2026-11-25 ~ 12-24, 완료)
 
-팀 프로젝트가 끝난 뒤 RC카 하드웨어를 집으로 가져와, AI 파트가 부족했던 **실기 검증**을 직접 하고 탐지 모델의 성능을 끌어올리는 개인 개발 기록이다. 새 기록은 기존과 같이 `YYYY-MM-DD_주제` 폴더로 추가한다.
+팀 프로젝트에서 부족했던 **실제 기기 검증**을 직접 하고 탐지 모델을 끌어올린 기록입니다.
+
+**결과 한 줄:** Pi 4에서 21종을 직접 재서 차 모델을 바꿨고(145 → 75 ms), 구조부터 다시 설계한 v2 모델 B로 정확도와 속도를 함께 높였습니다(E1 mAP 0.254 → 0.325, 73.7 → 58.6 ms).
 
 | 날짜 | 폴더 | 내용 |
 |---|---|---|
-| 2026-11-25 | [`2026-11-25_improvement-roadmap`](2026-11-25_improvement-roadmap/) | 개선 실험 순서, 판단 기준, 측정 양식 |
-| 2026-12-06 | [`2026-12-06_pi4-model-zoo`](2026-12-06_pi4-model-zoo/) | Pi 4 모델 21종 비교(정확도·지연·프로파일), RC카 모델 선정, 재사용 모델 Zoo, [재학습 가이드](2026-12-06_pi4-model-zoo/RETRAINING_GUIDE.md) |
-| 2026-12-08 | [`2026-12-06_pi4-model-zoo/TEACHER_BASELINE.md`](2026-12-06_pi4-model-zoo/TEACHER_BASELINE.md) | 선생님 모델(수업 자료)과 같은 조건 비교: 누수 없는 clean 509장, Pi 4 실측, 노트북 디코드 버그 분석, RC카 UI 비교 모드 |
-| 2026-12-08 | [`2026-12-08_detector-v2-research`](2026-12-08_detector-v2-research/) | 자체 탐지기 v2 연구: Pi 4 지연 맵, 베이스라인, 통합 학습/평가 스크립트, Colab 노트북 ([학습 가이드](2026-12-08_detector-v2-research/TRAINING_GUIDE.md)) |
-| 2026-12-13 | [`2026-12-08_detector-v2-research/FINAL_REPORT.md`](2026-12-08_detector-v2-research/FINAL_REPORT.md) | **v2 Phase 3 완료, 최종 모델 B (`p3_kd_B_s1`)**: Pi 4 58.6 ms, S1_HN2보다 모든 평가셋에서 mAP 높음(test +0.072), KPI 10/12, 운영 임계값 0.25. 차 배포는 승인 대기 |
+| 2026-11-25 | [`improvement-roadmap`](2026-11-25_improvement-roadmap/) | 개선 실험 7가지 계획과 **실제로 한 것·못 한 것** |
+| 2026-12-06 | [`pi4-model-zoo`](2026-12-06_pi4-model-zoo/) | Pi 4 모델 21종 비교, 차 모델 선정, 바로 쓸 수 있는 모델 모음 |
+| 2026-12-06 | ↳ [`RETRAINING_GUIDE.md`](2026-12-06_pi4-model-zoo/RETRAINING_GUIDE.md) | 측정으로 알게 된 사실 (INT8, 해상도, 활성화 함수)과 재설계 계획 |
+| 2026-12-08 | ↳ [`TEACHER_BASELINE.md`](2026-12-06_pi4-model-zoo/TEACHER_BASELINE.md) | 수업 때 받은 선생님 모델과 같은 조건 비교 |
+| 2026-12-08~13 | [`detector-v2-research`](2026-12-08_detector-v2-research/) | v2 연구: 지연 지도 → 스크리닝 → 본학습 → 지식 증류 |
+| 2026-12-13 | ↳ [`FINAL_REPORT.md`](2026-12-08_detector-v2-research/FINAL_REPORT.md) | **v2 최종 보고서** |
 
-원칙은 프로젝트 때와 같다. 한 번에 한 변수만 바꾸고, 비교는 v1_grouped Valid에서 하며, Test는 후보를 확정한 뒤 1회만 쓴다. 최종 릴리스(`05_final-release/2026-08-20_tail004`)는 덮어쓰지 않고, 새 후보는 새 날짜 폴더로 낸다.
+같은 기간에 만든 C++ 런타임은 [`rc_car_v2/`](../../rc_car_v2/)에 있습니다.
 
-> 학교 RC카 하드웨어는 반납 대상이므로, 방학 당시 팀 코드와 SD 카드 내용은 수정하지 않고 별도 작업 공간에서 진행한다.
+지킨 원칙은 세 가지입니다. 한 번에 한 변수만 바꾸고, 판정 규칙은 결과를 보기 전에 정하고, Test는 최종 후보를 확정한 뒤 1회만 썼습니다.

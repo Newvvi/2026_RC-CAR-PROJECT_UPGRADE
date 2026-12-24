@@ -110,7 +110,7 @@ def t4_val_vs_eval(img: Path | None) -> None:
     import importlib.util
     from rc_detector_v2.data import ValDataset, Entry
     if img is None:
-        cands = sorted(Path(r"C:/Users/Parkj/Desktop/folder/2026_01/deeplearning/01_model/data/processed/v1_grouped/valid/images").glob("*.jpg"))
+        cands = sorted((Path.home() / "Desktop/folder/2026_01/deeplearning/01_model/data/processed/v1_grouped/valid/images").glob("*.jpg"))
         img = cands[0] if cands else None
     if img is None or not img.exists():
         print("  skip (no image)"); return

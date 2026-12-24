@@ -1,6 +1,6 @@
 # 2026-08-12 Calibration Handoff — Preliminary/Legacy
 
-> 최종 모델 전 팀 간 ONNX 연결을 확인하기 위해 사용한 임시 전달본입니다. 현재 배포 후보는 같은 상위 파트의 `2026-08-13_results4-pi-model-variants`를 사용하세요.
+> 최종 모델 전 팀 간 ONNX 연결을 확인하기 위해 사용한 임시 전달본입니다. 구조가 선생님 수업 자료와 같은 모델이며, 최종 모델이 아닙니다. 팀 최종 모델은 [`05_final-release`](../../05_final-release/)에 있습니다.
 
 ## 1. 목적
 
@@ -155,8 +155,8 @@ NMS IoU threshold    : 0.20
 
 | Model | Size | Average Inference | Median | P95 |
 |---|---:|---:|---:|---:|
-| ONNX FP32 | 10.94 MB | 44.81 ms | 45.85 ms | 55.15 ms |
-| ONNX INT8 | 2.82 MB | 2.60 ms | 2.59 ms | 2.87 ms |
+| ONNX FP32 | 10.94 MiB | 44.81 ms | 45.85 ms | 55.15 ms |
+| ONNX INT8 | 2.82 MiB | 2.60 ms | 2.59 ms | 2.87 ms |
 
 INT8 모델은 FP32 ONNX 대비 파일 크기가 약 **74% 감소**했습니다.
 
