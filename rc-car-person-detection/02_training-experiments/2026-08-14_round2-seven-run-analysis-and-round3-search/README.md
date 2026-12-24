@@ -1,5 +1,7 @@
 # 2026-08-14 Round 2 일곱 결과 분석과 Round 3 최종 성능 탐색
 
+> **2026-08-14 시점의 기록입니다.** Round 3 결과는 [30 epoch 선별](../2026-08-14_round3-30epoch-screening-and-longrun-plan/)에 있습니다. 중간 결과로 적은 `results.7`은 epoch 87에서 최고 mAP 0.2243으로 끝났습니다([홈 탐색](../2026-08-14_home-final-performance-search/)).
+
 이 폴더는 2026-08-13에 학교 노트북 6대와 집 노트북 1대에서 시작한 Round 2 결과를 비교하고, 마지막 학교 병렬 자원을 어떤 실험에 사용하기로 했는지 기록한다.
 
 현재 전체 기준 모델은 Round 1의 `results.4`, 즉 `school2_lightweight_100e`의 epoch 37 `best.pt`다. Round 2 최고 모델이 기준을 넘지 못했으므로 최종 모델은 아직 변경하지 않는다.

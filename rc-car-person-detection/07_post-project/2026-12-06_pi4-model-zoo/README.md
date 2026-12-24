@@ -1,5 +1,7 @@
 # Raspberry Pi 4 사람 탐지 모델 Zoo (2026-12-06)
 
+> **이후 갱신 (2026-12-13):** 직접 설계한 v2 모델 B를 `models/rc_v2_B_320x240_fp32.onnx`(설정 이름 `rc_v2_B_320`)로 추가했습니다. Pi 4 p50 58.6 ms로 이 표의 모든 모델보다 빠르고, 새 평가 조건(E1)에서 S1_HN2의 mAP 0.254보다 높은 0.325입니다. 아래 표는 12-06 평가 조건이라 B를 섞지 않았습니다. 근거: [`FINAL_REPORT.md`](../2026-12-08_detector-v2-research/FINAL_REPORT.md). 차의 기본 모델은 S1_HN2 그대로입니다.
+
 Raspberry Pi 4B(CPU 전용)에서 바로 쓸 수 있는 사람 탐지 ONNX 모델과 선정 근거입니다.
 RC카(`rc_car_v2`)뿐 아니라 **Pi 4 + 카메라 + ONNX Runtime 구성인 다른 프로젝트에서도 그대로 재사용**할 수 있도록 정리했습니다.
 
@@ -37,9 +39,9 @@ Precision·Recall은 conf 0.25 기준입니다. 임계값을 바꿨을 때의 �
 |---|---:|---:|---:|---:|---:|---:|---:|
 | 선생님 모델 (받은 그대로) | 2.87 M | 1.49 GMAC | 139 ms | 0.070 | 0.014 | 0.420 | 3,153 |
 | 선생님 + 디코드 버그 수정 (내가 수정) | 2.87 M | 1.49 GMAC | 136 ms | 0.190 | 0.128 | **0.559** | 2,466 |
-| **내 S1_HN2 320** | **0.32 M** | **0.13 GMAC** | **75 ms** | **0.198** | **0.137** | 0.521 | **1,511** |
+| **내 S1_HN2 320** | **0.32 M** | **0.22 GMAC** | **75 ms** | **0.198** | **0.137** | 0.521 | **1,511** |
 
-받은 선생님 모델보다 mAP 2.8배, AP75 9.5배, 1.8배 빠르고 9분의 1 크기입니다. 선생님 노트북의 학습·추론 박스 공식 불일치(`sigmoid` vs `exp`)를 고친 버전과는 정확도가 비슷하고(mAP는 PIL 리사이즈 +0.008, RC카 앱과 같은 cv2 리사이즈에서 동률, F1·Recall은 열세) 효율은 11.6배입니다. 기존 valid는 83%가 선생님 train과 같은 사진이어서 clean셋으로 비교했습니다. RC카 UI에서는 `M` 키로 `teacher_class` / `teacher_class_fixed`를 골라 직접 비교할 수 있습니다.
+받은 선생님 모델보다 mAP 2.8배, AP75 9.5배, 1.8배 빠르고 9분의 1 크기입니다. 선생님 노트북의 학습·추론 박스 공식 불일치(`sigmoid` vs `exp`)를 고친 버전과는 정확도가 비슷하고(mAP는 PIL 리사이즈 +0.008, RC카 앱과 같은 cv2 리사이즈에서 동률, F1·Recall은 열세) 연산은 6.9분의 1입니다. 기존 valid는 83%가 선생님 train과 같은 사진이어서 clean셋으로 비교했습니다. RC카 UI에서는 `M` 키로 `teacher_class` / `teacher_class_fixed`를 골라 직접 비교할 수 있습니다.
 
 **정확도가 더 중요하고 속도는 4 FPS면 충분할 때** (정지 감시, 기록용)에는 R33 576을 쓰세요. 이 경우 카메라를 640×480 이상으로 받아야 합니다.
 
@@ -142,7 +144,7 @@ valid에는 운동장 무인 장면이 거의 없어서 hard-negative 효과(현
 }
 ```
 
-UI에서 `M` 키를 누르면 `s1_hn2_320` / `s1_320` / `r33_576` / `r46_fp32_reference` / `tail004` / `teacher_class` / `teacher_class_fixed`를 오가며 비교할 수 있습니다(선생님 모델 2종은 비교 전용, [`TEACHER_BASELINE.md`](TEACHER_BASELINE.md) §5).
+UI에서 `M` 키를 누르면 `s1_hn2_320` / `rc_v2_B_320` / `s1_320` / `r33_576` / `r46_fp32_reference` / `tail004` / `teacher_class` / `teacher_class_fixed`를 오가며 비교할 수 있습니다(선생님 모델 2종은 비교 전용, [`TEACHER_BASELINE.md`](TEACHER_BASELINE.md) §5).
 
 ### 다른 프로젝트 (Python)
 
@@ -196,4 +198,14 @@ python -I tools/export_ckpt.py out_dir path/to/best.pt
 | `r46_448x336_fp32.onnx` | `r46_final448_seed15_100e` epoch 25 (= `05_final-release` FP32 reference) | `ecdc4875c11fcb68f977eb1785d00d45ceb303b1e2fbc5a490a519b1b4124563` |
 | `r33_576x432_fp32.onnx` | `r33_res576_seed11_60e` epoch 30, 2026-12-06 `export_ckpt.py`로 새로 export | `2b7ad45506fda7820f31d4c00f854ef96e74108d005b3323e122d1ac2125cafa` |
 
-체크포인트(.pt)와 데이터셋은 저장소에 없고 로컬 보관소(`deeplearning/`)에 있습니다. 경로는 `manifest.json`에 적었습니다.
+| `rc_v2_B_320x240_fp32.onnx` | `p3_kd_B_s1` epoch 100 (detector v2, 2026-12-13 추가) | `035453c6e1a08c9d7972ce96935986f78929844ffbdd00868418100d0b0c290d` |
+
+데이터셋은 저장소에 없습니다. 위 모델의 체크포인트(.pt) 중 아래 네 개는 저장소에 있고, 나머지는 로컬 보관소(`deeplearning/`, 경로는 `manifest.json`)와 Drive에 있습니다.
+
+| 체크포인트 | 저장소 위치 |
+|---|---|
+| S1_HN2 / S2_HN2 | [`selected_checkpoints/`](../../02_training-experiments/2026-08-19_hard-negative-study/selected_checkpoints/) |
+| R46 | [`r46_final448_seed15_100e/best.pt`](../../02_training-experiments/2026-08-20_final-resolution-search/runs/r46_final448_seed15_100e/) |
+| R33 | [`results.33.zip`](../../02_training-experiments/2026-08-19_school-results/) 안의 `results/training/r33_res576_seed11_60e/checkpoints/` |
+
+`r46_448x336_fp32.onnx`는 [`05_final-release`](../../05_final-release/2026-08-20_tail004/)의 FP32 reference와 같은 파일입니다. 이 폴더만 떼어 다른 프로젝트에 쓸 수 있도록 함께 둡니다.

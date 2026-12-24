@@ -1,5 +1,7 @@
 # 2026-08-20 최종 입력 해상도·seed 탐색
 
+> **2026-08-20 팀 릴리스를 위한 선택 기록입니다.** 당시에는 Pi 4 속도를 재지 못한 채 입력 크기로 비용을 가늠했습니다. 2026-12-06 실측 결과는 R46 145 ms, R33 247 ms, S1_HN2(320×240) 75 ms였고, 차의 기본 모델은 S1_HN2로 바뀌었습니다([모델 Zoo](../../07_post-project/2026-12-06_pi4-model-zoo/)).
+
 ## 목적
 
 고해상도 screening에서 얻은 성능 향상이 seed에 재현되는지 확인하고, Raspberry Pi 배포에 사용할 정확도·입력 비용·Recall 균형점을 고르는 실험이다. 모든 run은 같은 custom anchor-free 구조(FPN 48, expansion 2.0, box weight 2.0, quality weight 1.0, center radius 1.5)를 사용하고 입력 크기와 seed를 중심으로 비교했다.

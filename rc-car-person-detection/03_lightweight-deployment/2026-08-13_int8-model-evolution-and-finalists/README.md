@@ -1,5 +1,7 @@
 # INT8 경량화 모델 발전 과정과 최종 후보 비교
 
+> **2026-08-13 시점의 비교 기록입니다.** "현재 최종 후보"는 당시 상태이고, 이후 [이후 결과](#이후-결과-2026-11-25-추가)처럼 선택적 INT8(TAIL004)로 바뀌었습니다.
+
 작성일: 2026-08-13
 
 이 폴더는 지금까지 만든 **INT8 경량화 모델만** 시간 순서대로 모아 비교하는 모델 카탈로그입니다. 초기 변환 연습부터 현재 자체 모델 기반 후보까지, 모델을 만든 목적·바꾼 조건·얻은 결과·채택 또는 제외 이유를 함께 기록합니다.
@@ -18,12 +20,12 @@
 
 | 단계 | 모델 파일 | 역할 |
 |---|---|---|
-| 초기 임시본 | [`2026-08-07_teacher-code-v2_int8.onnx`](models/2026-08-07_teacher-code-v2_int8.onnx) | 선생님 제공 결과 코드 기반 변환·실행 확인 |
-| 통합 검증본 | [`2026-08-12_preliminary-integration_int8.onnx`](models/2026-08-12_preliminary-integration_int8.onnx) | 캘리브레이션 연동과 Raspberry Pi 카메라 시험 |
-| 현재 후보 A | [`2026-08-13_results4-fpn48_qdq-percentile_int8.onnx`](models/2026-08-13_results4-fpn48_qdq-percentile_int8.onnx) | **INT8 정확도 우선 후보** |
-| 현재 후보 B | [`2026-08-13_results4-fpn48_qdq-minmax_int8.onnx`](models/2026-08-13_results4-fpn48_qdq-minmax_int8.onnx) | calibration 방식 비교용 후보 |
+| 초기 임시본 | [`person_detector_v2_best_int8.onnx`](../2026-08-07_legacy-int8-onnx/person_detector_v2_best_int8.onnx) | 선생님 제공 결과 코드 기반 변환·실행 확인 |
+| 통합 검증본 | [`person_detector_int8.onnx`](../2026-08-12_preliminary-calibration-handoff/person_detector_int8.onnx) | 캘리브레이션 연동과 Raspberry Pi 카메라 시험 |
+| 현재 후보 A | [`results4_fpn48_int8_qdq_percentile.onnx`](../2026-08-13_results4-pi-model-variants/models/results4_fpn48_int8_qdq_percentile.onnx) | **INT8 정확도 우선 후보** |
+| 현재 후보 B | [`results4_fpn48_int8_qdq_minmax.onnx`](../2026-08-13_results4-pi-model-variants/models/results4_fpn48_int8_qdq_minmax.onnx) | calibration 방식 비교용 후보 |
 
-이 폴더의 모델은 날짜별 원본을 찾기 쉽게 한곳에 복사한 것입니다. [`MODEL_SHA256.txt`](MODEL_SHA256.txt)의 해시가 원본과 같으므로 가중치나 그래프가 수정된 별도 모델은 아닙니다.
+모델 파일은 날짜별 원본 폴더에 한 부씩만 두고 여기서는 링크합니다(2026-12-24, 같은 파일의 사본 4개 정리). 해시는 [`MODEL_SHA256.txt`](MODEL_SHA256.txt)에 있습니다.
 
 ## 1. INT8 모델 사양 비교
 

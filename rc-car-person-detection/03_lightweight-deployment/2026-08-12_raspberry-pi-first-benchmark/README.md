@@ -1,5 +1,7 @@
 # Raspberry Pi FP32 / INT8 1차 벤치마크
 
+> **2026-08-12 시점의 기록입니다.** 최종 모델의 Pi 4 실측은 2026-12-06 [모델 Zoo](../../07_post-project/2026-12-06_pi4-model-zoo/)에 있습니다. 이때는 방열판이 없어 2 threads를 기준으로 정했고, 12월 측정은 방열판을 달고 3 threads로 했습니다.
+
 RC-Car Person Detection 모델을 Raspberry Pi 4B CPU에서 실제 카메라와 함께 실행해 보는 1차 배포 시험 코드입니다.
 
 이 시험의 목적은 최종 정확도를 결정하는 것이 아니라 다음 사항을 먼저 확인하는 것입니다.
@@ -24,7 +26,7 @@ RC-Car Person Detection 모델을 Raspberry Pi 4B CPU에서 실제 카메라와 
 | `requirements-pi.txt` | Python 패키지 목록 |
 | `.gitignore` | 가상환경과 측정 결과 제외 |
 
-이 시험에서 사용한 임시 모델은 같은 상위 파트의 `2026-08-12_preliminary-calibration-handoff`에 있습니다. 현재 배포 후보는 `2026-08-13_results4-pi-model-variants`를 사용하세요.
+이 시험에서 사용한 임시 모델은 같은 상위 파트의 `2026-08-12_preliminary-calibration-handoff`에 있습니다. 팀 최종 모델은 [`05_final-release`](../../05_final-release/)에 있습니다.
 
 - `person_detector_fp32.onnx`
 - `person_detector_int8.onnx`

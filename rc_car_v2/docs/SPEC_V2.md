@@ -1,7 +1,9 @@
 # SPEC — RC Car v2 (rc_car_v2/)
 
-Status: Phase 1 (core) + Phase 2 (Qt UI) + Phase 3 (AI model selection) done 2026-12-06 · Phase 4 (deploy) next · Target: Raspberry Pi 4B (aarch64, Debian 13, g++ 14, OpenCV 4.10, CMake 3.31)
-V3 (2026-12-13): the V3 runtime core (AEB `SAFETY_STOP`, `PERSON_FOLLOW`, 50 Hz PFC loop, core pinning) is merged into main (`13d4b62`); its design is `rc_car_v2/ARCHITECTURE_V3.md`, hardware bring-up `rc_car_v2/HARDWARE_SETUP.md`. Verified with `--drive simulated` only; Step 3 (on-floor tests) is next. This SPEC covers V2.
+> **읽는 법 (2026-12-24 정리):** V2 런타임의 설계(§1~§8)와 단계별 측정·적용 기록(§9~§16)입니다. 기록은 날짜순이라 앞 절의 "Applied"가 뒤 절에서 바뀌기도 합니다. **최종 기본 모델은 §16의 `s1_hn2_320`** 입니다. 프로젝트는 Phase 3와 V3 코어 병합까지 하고 마무리했으며, **Phase 4(systemd·설치 스크립트)는 진행하지 않았습니다.** 처음 보는 분은 [`../README.md`](../README.md)부터 보세요.
+
+Status: Phase 1 (core) + Phase 2 (Qt UI) + Phase 3 (AI model selection) done 2026-12-06 · Phase 4 (deploy) not started, project closed 2026-12-24 · Target: Raspberry Pi 4B (aarch64, Debian 13, g++ 14, OpenCV 4.10, CMake 3.31)
+V3 (2026-12-13): the V3 runtime core (AEB `SAFETY_STOP`, `PERSON_FOLLOW`, 50 Hz PFC loop, core pinning) is merged into main (`13d4b62`); its design is [`ARCHITECTURE_V3.md`](ARCHITECTURE_V3.md), hardware bring-up [`HARDWARE_SETUP.md`](HARDWARE_SETUP.md). Verified with `--drive simulated` only; Step 3 (on-floor tests) was not carried out. This SPEC covers V2.
 Base architecture: `legacy/personal_opt_v2_2026-11-09` · Calibration data from `legacy/team_deployed_2026-11-25`
 
 ## 1. Goals
@@ -13,7 +15,7 @@ Base architecture: `legacy/personal_opt_v2_2026-11-09` · Calibration data from 
 | G4 | Swappable AI pipeline | Model path, input size, letterbox, color order, thresholds, threads in `config.json`. Model swap = edit config (no rebuild). Bench tool for A/B. |
 | G5 | Safety | Ctrl+C/SIGTERM/SIGHUP → motors stop. Drive lease 600 ms + 700 ms control-loop watchdog. Motor board reconnect always starts at speed 0. Driving blocked while motor board is not `OK`. |
 
-Non-goals (this upgrade): autonomous driving, RTK, UBX/vendor GPS configuration, multi-camera.
+Non-goals (V2; braking and person following came later with V3): autonomous driving, RTK, UBX/vendor GPS configuration, multi-camera.
 
 ## 2. Device model
 ```
@@ -56,7 +58,7 @@ CLI overrides: `--config PATH`, `--model NAME`, `--camera SPEC`, `--gps-off`, `-
 | 1 Core | rc_car_v2 skeleton, CMake, device services, GPS hot-plug, config.json, AI pipeline structure, `rc_headless`, tests | Builds on Pi; `ctest` green; `rc_headless` runs with no GPS (and with every device missing) without exiting. |
 | 2 Qt UI | `rc_qt` QMainWindow per G3, VNC tuning (fixed 1280×720 layout, no GL, ≤15 Hz repaint) | Manual VNC check. |
 | 3 AI | TAIL004 integration check (SHA, shape), bench S1 vs TAIL004 on Pi, interpolation parity | Bench table committed. |
-| 4 Deploy | systemd unit, install script, docs | Boot-to-UI on Pi. |
+| 4 Deploy (not started) | systemd unit, install script, docs | Boot-to-UI on Pi. |
 
 ## 7. Testing
 - `test_nmea`, `test_json`, `test_letterbox`: pure logic.
@@ -99,7 +101,7 @@ Deferred:
 - Not yet verified: interactive use over a real VNC session (keyboard/mouse), and a real USB GPS receiver.
 
 ## 12. Camera pan/tilt mount + idle stop (2026-12-06)
-- Source: original repo `GGulBe/rc-car-project` branches `ai-model`/`master` (`main.cpp`: `P0_CENTER -80`, `P1_CENTER 0`, J/L -> P0 "pan", I/K -> P1 "tilt", C = centre, step 5; `util.cpp` labels "P0 pan / P1 tilt"); the `current_2026-11-25` build never drove P0/P1. `PERSON_DISTANCE_ESTIMATION.md` section 6: the camera moves with pan/tilt, so a fixed ground homography is only valid at the calibrated pose.
+- Source: original repo `GGulBe/rc-car-project` branches `ai-model`/`master` (`main.cpp`: `P0_CENTER -80`, `P1_CENTER 0`, J/L -> P0 "pan", I/K -> P1 "tilt", C = centre, step 5; `util.cpp` labels "P0 pan / P1 tilt"); the `team_deployed_2026-11-25` build never drove P0/P1. `PERSON_DISTANCE_ESTIMATION.md` section 6: the camera moves with pan/tilt, so a fixed ground homography is only valid at the calibrated pose.
 - **Bench result on the car (camera facing front, 2026-12-06) differs from the legacy labels: P1 = PAN, P0 = TILT. Front = -80 on BOTH channels (the legacy P1 centre 0 was 45 deg to the left).** Larger P1 = camera LEFT; larger P0 = camera DOWN. P1 above about -35 hits the mechanical stop (no further motion up to +90). Config `drive.mount`: pan_channel 1, tilt_channel 0, `right_sign -1`, `up_sign -1`, conservative limits pan -90..-35, tilt -90..-30 (further travel not measured: widen only after checking the mechanics).
 - `drive.mount` config (channels, centre/min/max per axis, `reversed`, `right_sign`/`up_sign`, `step`); angles saturate at the physical +-90 (legacy -140 is effectively -90). `RobotHat::setPan/setTilt`, `DriveService::mountMove/mountTo/mountCenter/mount()`; state in `DriveSnapshot.mount`.
 - Safety: the pan/tilt PWM channels are never written until the first mount command (`armed`), so the camera stays as set by hand; after a board reconnect the last commanded pose is re-applied only if armed.
@@ -120,7 +122,7 @@ Goal: best accuracy / latency balance on Pi 4 (CPU EP vs XNNPACK EP, intra threa
 - Phase 1 numbers (CPU EP, 2 threads): tail004 INT8 QDQ 448x336 = 168 ms; r46 FP32 448x336 = 161 ms; s1_hn2_320 = 89 ms. INT8 QDQ is not faster than FP32 on this CPU.
 - Candidate models: `rc-car-person-detection/05_final-release/2026-08-20_tail004/models` (tail004 INT8, r46 FP32 reference; 0.7-1.4 MB) and `03_lightweight-deployment/*/models` (results4/14/20 fpn48 fp32 / qdq minmax / percentile at 320x240; results27 640 variants incl. round2-5 selective INT8; `legacy-int8-onnx`). The Pi also has `S1_HN2_U8_E7_320_Q3Q4_INT8.onnx` from the 11-25 deployment.
 - Accuracy: raw datasets are not in the repo, so ground-truth mAP cannot be re-measured here. Use the model cards (tail004: mAP50:95 0.262, AP50 0.561, recall 0.413) and measure FP32-vs-candidate agreement on real camera frames from the Pi; resolution changes are only possible for models exported at that size (check ONNX input shapes, fixed vs dynamic).
-- Pi access: `ssh h2au1@192.168.0.43` (key auth works). Dev copy `~/rc_car_v2_dev/rc_car_v2` (not a git repo; sync with `tar cf - <paths> | ssh ... tar xf -`, build with `cmake --build build -j4`). Local repo is the source of truth. VNC session: wayvnc + labwc, no qt6-wayland (Qt runs via XWayland).
+- Pi access: `ssh <user>@<pi-ip>` (key auth). Dev copy `~/rc_car_v2_dev/rc_car_v2` (not a git repo; sync with `tar cf - <paths> | ssh ... tar xf -`, build with `cmake --build build -j4`). Local repo is the source of truth. VNC session: wayvnc + labwc, no qt6-wayland (Qt runs via XWayland).
 - Tooling to use: `rc_bench` (needs `provider`/threads/size options), `rc_mount_test` is unrelated.
 
 ## 15. Phase 3 results (Pi 4B, ORT 1.29.0, 2026-12-06)

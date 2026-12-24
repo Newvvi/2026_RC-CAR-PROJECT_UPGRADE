@@ -3,14 +3,14 @@
 ## 1. 데이터 패키지 만들기 (로컬, 한 번)
 
 ```powershell
-cd C:\Users\Parkj\2026_RC-CAR-PROJECT_UPGRADE\rc-car-person-detection\07_post-project\2026-12-08_detector-v2-research
-C:\Users\Parkj\.venvs\rc-v2\Scripts\python.exe -s tools\prepare_coco_person.py
-C:\Users\Parkj\.venvs\rc-v2\Scripts\python.exe -s tools\pack_code.py
+cd <저장소>\rc-car-person-detection\07_post-project\2026-12-08_detector-v2-research
+& "$env:USERPROFILE\.venvs\rc-v2\Scripts\python.exe" -s tools\prepare_coco_person.py
+& "$env:USERPROFILE\.venvs\rc-v2\Scripts\python.exe" -s tools\pack_code.py
 ```
 
 **prepare_coco_person.py**
 - 걸리는 시간: 약 20~30분(인터넷 속도에 따라 다름).
-- 작업 폴더: `C:\Users\Parkj\Desktop\folder\2026_01\deeplearning\01_model\data\processed\rc_v2_build\`
+- 작업 폴더: `rc_v2_build\`(기본 위치는 `tools/prepare_coco_person.py`의 `WORK`, 환경변수 `RC_V2_BUILD`로 변경)
 - 동작:
   - COCO annotations(241 MB)를 받습니다.
   - 근접 30%, 상반신·잘림 25%, 실내 20%, 일반 25% 비율로 person 이미지 15,000장을 고릅니다.

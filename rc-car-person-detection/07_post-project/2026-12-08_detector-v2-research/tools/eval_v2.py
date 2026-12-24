@@ -35,8 +35,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from rc_detector_v2.evaluation import KEY_METRICS, GroupEval, ImageRecord, bootstrap, slices_for, to_ref  # noqa: E402
 from rc_detector_v2.preprocess import letterbox, read_bgr, to_tensor  # noqa: E402
 
-V1_ROOT = Path(os.environ.get("RC_V1_ROOT", r"C:/Users/Parkj/Desktop/folder/2026_01/deeplearning/01_model/data/processed/v1_grouped"))
-DATA_ROOT = Path(os.environ.get("RC_V2_BUILD", r"C:/Users/Parkj/Desktop/folder/2026_01/deeplearning/01_model/data/processed/rc_v2_build"))
+V1_ROOT = Path(os.environ.get("RC_V1_ROOT", Path.home() / "Desktop/folder/2026_01/deeplearning/01_model/data/processed/v1_grouped"))
+DATA_ROOT = Path(os.environ.get("RC_V2_BUILD", Path.home() / "Desktop/folder/2026_01/deeplearning/01_model/data/processed/rc_v2_build"))
 CLEAN_LIST = ROOT.parent / "2026-12-06_pi4-model-zoo" / "results" / "clean_unseen_509.txt"
 
 
