@@ -1,6 +1,8 @@
 # Results.4 FPN48 Raspberry Pi 3모델 비교 테스트
 
 > **2026-08-13 시점의 시험 준비 문서입니다.** 이 세 모델의 Pi 비교 결과는 저장소에 기록이 없습니다. 이후 results.20 → results.27 → R46 순서로 모델이 바뀌었고, 전체 INT8 대신 선택적 INT8을 쓰게 됐습니다([`r46-tail004-final`](../2026-08-20_r46-tail004-final/)).
+>
+> `MODEL_SHA256.txt`는 당시 전달한 묶음의 해시입니다. 모델과 스크립트는 지금도 모두 일치합니다. `README.md`, `build_report.json`, `calibration_manifest.txt`, `valid_metrics.json` 4개는 목록과 다릅니다(줄바꿈 변환이나 이후 수정 때문으로 보입니다).
 
 작성일: 2026-08-13
 
