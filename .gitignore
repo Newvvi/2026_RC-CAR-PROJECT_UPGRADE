@@ -37,3 +37,15 @@ rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/**/kd_la
 
 # 2026-12-13 추가: Pi에서 복사한 런타임 백업 (ONNX Runtime 1.29.0 ARM64 C++, map.jpg; 로컬 보관용)
 pi_runtime_backup/
+
+# 2026-12-25 추가: 전시용 시야 추가 학습 (사람 영상·프레임·라벨은 저장소 밖에만. 실수로 안에 둬도 커밋되지 않게)
+*.mkv
+*.webm
+*.m4v
+*.h264
+*.mjpeg
+rc_v2_overhead*.zip
+overhead_data/
+rc_overhead_data/
+runs_oh/
+ft_pack/

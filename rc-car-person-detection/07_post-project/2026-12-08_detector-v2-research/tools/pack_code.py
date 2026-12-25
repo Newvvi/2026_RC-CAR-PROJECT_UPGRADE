@@ -6,7 +6,8 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-INCLUDE = ["src", "configs", "tools/eval_v2.py", "tools/kd_labels.py", "tools/contract_tests.py", "tools/smoke_pipeline.py", "train_colab.ipynb"]
+INCLUDE = ["src", "configs", "tools/eval_v2.py", "tools/kd_labels.py", "tools/contract_tests.py", "tools/smoke_pipeline.py", "train_colab.ipynb",
+           "tools/overhead_ft", "train_overhead_colab.ipynb"]
 
 
 def main() -> None:

@@ -1,0 +1,40 @@
+{
+ "base": "p2b_B.json",
+ "name": "oh_ft_B",
+ "yolo": {
+  "cache": false
+ },
+ "data": {
+  "cache": false,
+  "workers": 1,
+  "samples_per_epoch": 6000,
+  "mix": {
+   "oh_train": 0.5,
+   "oh_neg": 0.05,
+   "v1_train": 0.3,
+   "coco": 0.13,
+   "coco_neg": 0.02
+  },
+  "val_split": "oh_valid",
+  "guard_split": "v1_valid"
+ },
+ "aug": {
+  "mosaic": 0.3,
+  "zoom_crop": 0.1,
+  "scale": [
+   0.7,
+   1.3
+  ]
+ },
+ "train": {
+  "init": "/content/drive/MyDrive/rc_v2/init/rc_v2_p3_kd_B_s1_best.pt",
+  "init_sha256": "4e7f19fdb6a66e58116c5b41604f944930789b74e3d7f4ad5659e83c6a185943",
+  "epochs": 30,
+  "lr": 0.0002,
+  "warmup_epochs": 1,
+  "ema": 0.999,
+  "ema_tau": 300,
+  "select_thr": 0.25,
+  "guard_max_drop": 0.02
+ }
+}
