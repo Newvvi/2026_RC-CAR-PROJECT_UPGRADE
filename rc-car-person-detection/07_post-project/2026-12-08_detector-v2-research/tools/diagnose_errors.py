@@ -371,8 +371,11 @@ def main() -> None:
     ap.add_argument("--from-json", type=Path, default=None, help="an earlier .json of this tool: only write its .md again (seconds, no pictures needed)")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--threads", type=int, default=4)
-    ap.add_argument("--out", type=Path, default=ROOT / "results" / "eval" / "diag_p3_kd_B_s1", help="prefix of the .md / .json")
+    ap.add_argument("--out", type=Path, default=None, help="prefix of the .md / .json (default results/eval/diag_<model>)")
     a = ap.parse_args()
+    if a.out is None:                                            # another model must not overwrite the current model's tables
+        name = "p3_kd_B_s1" if a.model.resolve() == BASE.resolve() else a.model.parent.name if a.model.name == "model.onnx" else a.model.stem
+        a.out = ROOT / "results" / "eval" / f"diag_{name}"
     ns = argparse.Namespace(resize="cv2", nms=0.5, groups=ev.V1_ROOT / "reports" / "split_manifest.csv", coco_root=ev.DATA_ROOT / "coco_val_person",
                             allow_test=a.allow_test, no_clamp=False, limit=a.limit, threads=a.threads)
     out, texts = [], []

@@ -1,6 +1,7 @@
 """Confirm / fix the draft boxes in the browser.   python -s tools/overhead_ft/review_labels.py   -> http://127.0.0.1:8765
 
-Local page only (127.0.0.1, nothing is uploaded).  Space = save as confirmed and next, drag = new box, drag inside a box =
+Local page only (127.0.0.1, nothing is uploaded).  Space = save as confirmed and next (one
+press = one frame, holding it down does nothing), drag = new box, drag inside a box =
 move, corner = resize, Del = delete the selected box, A / D = previous / next, Z = back to the draft.
 Saving writes <data>/labels/<stem>.txt; an empty file means "nobody in this frame" and counts as confirmed.
 Box rule: the visible part of the person, bottom edge at the feet when the feet are visible.
@@ -52,7 +53,7 @@ async function save(){if(!ready||drag)return;ready=false;const r=await fetch('/a
 const del=()=>{if(sel>=0){B.splice(sel,1);sel=-1;draw()}},reset=async()=>{const t=tk,d=await J('/api/item?draft=1&s='+encodeURIComponent(L[i].s));if(t!=tk)return;B=d.boxes;sel=-1;draw()};
 $('save').onclick=save;$('del').onclick=del;$('reset').onclick=reset;$('todo').onclick=()=>{const n=L.findIndex(x=>!x.done);if(n>=0)go(n)};
 document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>b.blur()));
-onkeydown=e=>{const q=e.key.toLowerCase();if(e.code=='Space'){e.preventDefault();save()}else if(q=='delete'||q=='backspace')del();else if(e.code=='KeyA'||q=='arrowleft')go(i-1);else if(e.code=='KeyD'||q=='arrowright')go(i+1);else if(e.code=='KeyZ')reset()};
+onkeydown=e=>{const q=e.key.toLowerCase();if(e.code=='Space'){e.preventDefault();if(!e.repeat)save()}else if(q=='delete'||q=='backspace')del();else if(e.code=='KeyA'||q=='arrowleft')go(i-1);else if(e.code=='KeyD'||q=='arrowright')go(i+1);else if(e.code=='KeyZ')reset()};
 onresize=()=>ready&&fit();J('/api/list').then(l=>{L=l;const n=L.findIndex(x=>!x.done);go(n<0?0:n)});
 </script></html>"""
 

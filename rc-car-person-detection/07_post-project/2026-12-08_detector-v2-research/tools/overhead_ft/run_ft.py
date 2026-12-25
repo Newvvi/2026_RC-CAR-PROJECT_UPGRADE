@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import gc
+import hashlib
 import json
 import os
 import subprocess
@@ -63,6 +64,14 @@ def merge_index(base: Path | None, overhead: Path, runs: Path) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     (root / "index.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     return root
+
+
+def pack_id(overhead: Path) -> str:
+    """fingerprint of the overhead package: picture list + every label"""
+    h = hashlib.sha256((overhead / "index_overhead.json").read_bytes())
+    for p in sorted((overhead / "overhead").glob("*/labels/*.txt")):
+        h.update(p.name.encode() + p.read_bytes())
+    return h.hexdigest()
 
 
 def resolved(name: str, sets: list[str]) -> dict:
@@ -180,9 +189,14 @@ def main() -> int:
     data = merge_index(a.base_data.resolve() if a.base_data else None, overhead, runs)
     if a.no_base:
         sets.append("data.guard_split=")
-    fails = []
+    fails, pid = [], pack_id(overhead)
     for n, c in cfgs.items():
         out = runs / n
+        mark = out / "overhead_pack.txt"
+        if mark.exists() and mark.read_text(encoding="utf-8").strip() != pid:
+            print(f"[{n}] 시작하지 않아요: 이 폴더에는 다른 학습 사진으로 만든 결과가 있어요. {out} 폴더의 이름을 바꾼 뒤(예: {n}_1) 다시 실행하세요")
+            fails.append(f"{n}: other pictures")
+            continue
         if (out / "done.json").exists():
             print(f"[{n}] 이미 끝난 학습이라 건너뛰어요")
             continue
@@ -193,6 +207,7 @@ def main() -> int:
             fails.append(f"{n}: budget")
             continue
         out.mkdir(parents=True, exist_ok=True)
+        mark.write_text(pid + "\n", encoding="utf-8")
         free_memory(f"{n} 전")
         t1 = time.time()
         cmd = [sys.executable, "-m", "rc_detector_v2.train", "--config", f"configs/{n}.json", "--data", str(data), "--out", str(out),

@@ -152,9 +152,20 @@ def main() -> int:
             (data / "labels" / f"{s}.txt").write_text(yolo(b))
         run("3b labels: verdict below target", [T + "score_overhead.py", "--data", data], 1, "**미달**")
         run("3c verdict PASS when the target is met", [T + "score_overhead.py", "--data", data, "--min-recall", "0", "--min-precision", "0"], 0, "**통과**")
+        one = data / "labels" / "cam1__000003.txt"
+        keep = one.read_text()
+        one.unlink()
+        zero = [T + "score_overhead.py", "--data", data, "--min-recall", "0", "--min-precision", "0"]
+        run("3d one unconfirmed frame: no verdict even above the target", zero, 2, "판정 보류")
+        run("3e --sessions: fully confirmed sessions can be judged", [*zero, "--sessions", "cam0", "cam2"], 0, "**통과**")
+        one.write_text(keep)
         run("4 training package (holdout stays here)", [T + "make_ft_data.py", "--data", data, "--holdout", "cam3", "--valid", "cam2"])
         names = zipfile.ZipFile(data / "ft_pack" / "rc_v2_overhead.zip").namelist()
         check("4b holdout clip is not in the zip", any("cam0" in n for n in names) and not any("cam3" in n for n in names))
+        run("4c a session that was trained on cannot become holdout", [T + "make_ft_data.py", "--data", data, "--holdout", "cam0"], 1, "최종 채점에 쓸 수 없어요")
+        run("4d made again without options: the holdout stays", [T + "make_ft_data.py", "--data", data, "--valid", "cam2"])
+        info = json.loads((data / "ft_pack" / "pack_info.json").read_text(encoding="utf-8"))
+        check("4e holdout is still cam3", info["sessions"]["holdout"] == ["cam3"], str(info))
         tr = ["-m", "rc_detector_v2.train", "--data", work / "data" / "rc_v2_data", "--device", "cpu"]
         best = a.best
         if best is None:
@@ -168,6 +179,11 @@ def main() -> int:
             ft += ["--init-sha256", sha]
         for w, h in ((320, 240), (384, 288), (448, 336)):
             run(f"6b 1 epoch / 1 batch at {w}x{h} -> model.onnx", ft + ["--configs", "smoke_oh_ft", "--runs", runs / str(w), "--set", f"input.w={w}", "--set", f"input.h={h}"], expect="DONE")
+        lab = next((data / "ft_pack" / "overhead" / "train" / "labels").glob("*.txt"))
+        keep = lab.read_text()
+        lab.write_text(keep + "0 0.5 0.5 0.1 0.1\n")
+        run("6c a finished run of other pictures is not reused", ft + ["--configs", "smoke_oh_ft", "--runs", runs / "448", "--set", "input.w=448", "--set", "input.h=336"], 1, "다른 학습 사진")
+        lab.write_text(keep)
         # resume: an old last.pt (cache on, 2 workers) must not bring its settings back; other learning settings must stop
         import torch
         two = ft + ["--configs", "smoke_oh_ft", "--runs", runs / "resume", "--set", "train.epochs=2"]

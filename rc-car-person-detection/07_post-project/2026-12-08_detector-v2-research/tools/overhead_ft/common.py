@@ -4,6 +4,7 @@ Data folder (always OUTSIDE any git repository; default ~/rc_overhead_data, or $
   images/<session>__<n>.jpg   frames            frames.json   per frame: session, t, place, height_m, persons
   draft/<stem>.txt            teacher drafts    labels/<stem>.txt   labels a person confirmed (empty file = nobody)
   reports/                    scores, error pictures             ft_pack/   training package for Colab
+  ft_history.json             sessions of every package made: one that was trained on is never used for the final score
 """
 from __future__ import annotations
 
@@ -81,6 +82,19 @@ def save_frames(root: Path, frames: dict[str, dict]) -> None:
     tmp = root / "frames.json.part"
     tmp.write_text(json.dumps(frames, ensure_ascii=False, indent=0), encoding="utf-8")
     tmp.replace(root / "frames.json")
+
+
+def load_history(root: Path) -> list[dict]:
+    """every training package made so far: [{"made", "sessions": {train, valid, holdout}}] (ft_pack itself is rebuilt each time)"""
+    h, info = root / "ft_history.json", root / "ft_pack" / "pack_info.json"
+    if h.exists():
+        return json.loads(h.read_text(encoding="utf-8"))
+    return [{"made": "", "sessions": json.loads(info.read_text(encoding="utf-8"))["sessions"]}] if info.exists() else []
+
+
+def used_sessions(history: list[dict]) -> set[str]:
+    """sessions a fine-tuned model may have learned from: never a fair final score again"""
+    return {s for h in history for k in ("train", "valid") for s in h["sessions"][k]}
 
 
 def read_yolo(p: Path, w: int, h: int) -> np.ndarray:

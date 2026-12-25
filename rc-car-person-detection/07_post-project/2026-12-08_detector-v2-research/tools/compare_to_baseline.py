@@ -172,6 +172,8 @@ def main() -> int:
         for n, files in [(BASE_NAME, [BASE]), *good.items()]:
             for k, f in enumerate(files):
                 d = out / "overhead" / f"{n}__s{k}"
+                for old in d.glob("*/report.json"):              # --out used before: never read an old score as this one
+                    old.unlink()
                 p = subprocess.run([sys.executable, "-s", str(ROOT / "tools/overhead_ft/score_overhead.py"), "--data", str(a.overhead), "--model", str(f), "--same-frames",
                                     "--out", str(d)],
                                    capture_output=True, text=True, encoding="utf-8")

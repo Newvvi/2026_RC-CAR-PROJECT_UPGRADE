@@ -4,8 +4,10 @@
   python -s tools/overhead_ft/score_overhead.py --model a.onnx b.onnx        # e.g. p3_kd_C/model.onnx (384x288), a fine-tuned one
 
 Official score: confirmed labels (<data>/labels), IoU 0.5, threshold 0.25, with the cleanroom Pi's preprocessing.
+Every frame of the scored sessions must be confirmed: while some are not, the numbers are shown but there is no verdict
+(--sessions A B scores only those sessions).
 Without labels but with --persons at extraction: a count score (how many people, not where) - provisional, never PASS.
-A model other than p3_kd_B_s1 is scored only on sessions it was not trained on (ft_pack/pack_info.json: holdout).
+A model other than p3_kd_B_s1 is scored only on sessions that were never in a training package (ft_history.json).
 Writes <data>/reports/<name>/{report.md, report.json, errors/*.jpg}.  Exit code: 0 pass, 1 below target, 2 cannot judge / error.
 """
 from __future__ import annotations
@@ -14,12 +16,13 @@ import argparse
 import json
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-from common import BASE_ONNX, BASE_ONNX_SHA, PRE_SIZE, THR, Deployed, data_root, load_frames, outside_repo, read_yolo, sha256_file, utf8, write_jpg
+from common import BASE_ONNX, BASE_ONNX_SHA, PRE_SIZE, THR, Deployed, data_root, load_frames, load_history, outside_repo, read_yolo, sha256_file, used_sessions, utf8, write_jpg
 
 from rc_detector_v2.evaluation import GroupEval, ImageRecord, slices_for, to_ref  # noqa: E402  (common.py puts src on the path)
 from rc_detector_v2.preprocess import read_bgr  # noqa: E402
@@ -130,10 +133,9 @@ def score_count(det: Deployed, root: Path, stems: list[str], meta: dict, a: argp
 
 def pick_frames(root: Path, meta: dict, is_base: bool) -> tuple[list[str], str]:
     """frames this model may be scored on"""
-    info = root / "ft_pack" / "pack_info.json"
-    if is_base or not info.exists():
+    seen = used_sessions(load_history(root))
+    if is_base or not seen:
         return sorted(meta), ""
-    seen = {s for k in ("train", "valid") for s in json.loads(info.read_text(encoding="utf-8"))["sessions"][k]}
     left = sorted(s for s in meta if meta[s]["session"] not in seen)
     return left, f"학습·선택에 쓴 세션 {len(seen)}개는 뺐어요"
 
@@ -146,6 +148,7 @@ def main() -> int:
     ap.add_argument("--thr", type=float, default=THR)
     ap.add_argument("--min-recall", dest="min_r", type=float, default=0.95)
     ap.add_argument("--min-precision", dest="min_p", type=float, default=0.95)
+    ap.add_argument("--sessions", nargs="+", default=[], metavar="SESSION", help="score only these sessions (default: all)")
     ap.add_argument("--max-errors", type=int, default=60, help="error pictures to save per model")
     ap.add_argument("--same-frames", action="store_true", help="score every model on the holdout frames only (fair side-by-side)")
     ap.add_argument("--out", type=Path, default=None, help="default <data>/reports")
@@ -155,26 +158,35 @@ def main() -> int:
     meta = load_frames(root)
     if not meta:
         raise SystemExit(f"{root}에 프레임이 없어요. extract_frames.py를 먼저 돌리세요.")
+    names = sorted({m["session"] for m in meta.values()})
+    if set(a.sessions) - set(names):
+        raise SystemExit(f"없는 세션이에요: {sorted(set(a.sessions) - set(names))} (있는 세션: {names})")
     code = 0
     for path in a.model:
         sha = sha256_file(path)
         base = sha == BASE_ONNX_SHA
         name = "p3_kd_B_s1" if base else (path.parent.name if path.name == "model.onnx" else path.stem)
         stems, note = pick_frames(root, meta, base and not a.same_frames)
+        if a.sessions:
+            stems = [s for s in stems if meta[s]["session"] in a.sessions]
+            note = " · ".join(x for x in (note, f"고른 세션만: {', '.join(a.sessions)}") if x)
         lab = [s for s in stems if (root / "labels" / f"{s}.txt").exists()]
         cnt = [s for s in stems if meta[s].get("persons") is not None]
+        old = out_root / name / "report.json"
+        if old.exists() and json.loads(old.read_text(encoding="utf-8")).get("sha256") != sha:
+            name += f"_{sha[:6]}"                                # another model with the same name: keep both reports
         out = out_root / name
         det = Deployed(path)
         t0 = time.time()
         row = {"model": name, "sha256": sha, "input": [det.w, det.h], "thr": a.thr, "iou": 0.5, "pre_size": list(PRE_SIZE),
                "target": {"recall": a.min_r, "precision": a.min_p}, "note": note}
+        for f in (out / "errors").glob("*.jpg") if out.exists() else []:
+            f.unlink()                                           # pictures of the previous run of this script
         if lab:
-            for f in (out / "errors").glob("*.jpg") if out.exists() else []:
-                f.unlink()                                       # pictures of the previous run of this script
-            row.update(mode="boxes", unlabeled=len(stems) - len(lab), **score_boxes(det, root, lab, meta, a, out))
-            row["verdict"] = "PASS" if row["pass"] else "FAIL"
-            if not row["n_gt"]:
-                row["verdict"] = "NO_JUDGEMENT"
+            todo = Counter(meta[s]["session"] for s in set(stems) - set(lab))
+            row.update(mode="boxes", unlabeled=sum(todo.values()), unlabeled_by_session=dict(sorted(todo.items())), **score_boxes(det, root, lab, meta, a, out))
+            row["pass"] = row["pass"] and not todo               # skipped frames may be the hard ones
+            row["verdict"] = "NO_JUDGEMENT" if todo or not row["n_gt"] else "PASS" if row["pass"] else "FAIL"
         elif cnt:
             row.update(mode="count", **score_count(det, root, cnt, meta, a), verdict="NO_JUDGEMENT")
         else:
@@ -194,7 +206,8 @@ def report(r: dict) -> str:
     if r["mode"] == "none":
         return "\n".join(L + ["**판정 불가**: 확인한 라벨도, 사람 수(--persons)도 없어요." + (f" {r['note']}, 남은 세션이 없으면 새 영상이 필요해요." if r["note"] else "")])
     ok = lambda v, m: "충족" if v >= m else "미달"  # noqa: E731
-    head = {"PASS": "**통과**", "FAIL": "**미달**", "NO_JUDGEMENT": "**판정 불가 (임시 점수)**"}[r["verdict"]]
+    todo = r.get("unlabeled", 0)
+    head = {"PASS": "**통과**", "FAIL": "**미달**", "NO_JUDGEMENT": f"**판정 보류 (라벨을 확인하지 않은 사진 {todo}장)**" if todo else "**판정 불가 (임시 점수)**"}[r["verdict"]]
     L += [f"{head} · 임계값 {r['thr']} · 사진 {r['n_img']}장 · 사람 {r['n_gt']}명" + (f" · {r['note']}" if r["note"] else ""), "",
           "| 항목 | 값 | 95% 신뢰구간 | 기준 | 결과 |", "|---|---:|---|---:|---|"]
     for k, name in (("recall", "Recall"), ("precision", "Precision")):
@@ -204,8 +217,8 @@ def report(r: dict) -> str:
         return "\n".join(L + ["", f"사람 수만 센 점수예요 (수가 정확한 장 {r['exact_count']:.0%}). 엉뚱한 곳을 사람으로 봐도 수가 맞으면 놓치니, "
                                   "정식 판정은 review_labels.py로 라벨을 확인한 뒤에 해요."])
     L += ["", f"놓침 {r['fn']}명 · 잘못 찾음 {r['fp']}개 · 발 위치 오차 중앙값 {r['foot_err_median']:.3f} (사람 키 대비) · 틀린 장면 {r['error_images']}장 (errors 폴더: 주황 = 놓침, 빨강 = 잘못 찾음)"]
-    if r["unlabeled"]:
-        L.append(f"라벨을 확인하지 않은 {r['unlabeled']}장은 뺐어요.")
+    if todo:
+        L.append("아래 점수는 확인한 사진만으로 낸 참고값이에요. 확인하지 않은 사진: " + ", ".join(f"{k} {v}장" for k, v in r["unlabeled_by_session"].items()))
     if r["n_gt"] < 100 or r["n_sessions"] < 3:
         L.append(f"주의: 표본이 적어요 (사람 {r['n_gt']}명, 세션 {r['n_sessions']}개). 100명 · 3세션 이상이면 판정을 더 믿을 수 있어요.")
     L += ["", "| 사람 크기·모습 (448×336 기준) | 수 | Recall |", "|---|---:|---:|"] + [f"| {x['kind']} | {x['n_gt']} | {x['recall']:.3f} |" for x in r["by_person"]]
@@ -214,7 +227,9 @@ def report(r: dict) -> str:
         L += [f"| {x['by']} | {x['value']} | {x['n_gt']} | {x['fn']} | {x['fp']} | {x['recall']:.3f} | {x['precision']:.3f} |" for x in r["by_group"]]
     b = r["best_balance"]
     L += ["", "## 다음 할 일"]
-    if r["verdict"] == "PASS":
+    if todo:
+        L.append("review_labels.py에서 \"안 본 장으로\"를 눌러 나머지를 확인한 뒤 다시 채점하세요. 다 확인한 세션만 채점하려면 --sessions에 그 이름을 적으세요.")
+    elif r["verdict"] == "PASS":
         L.append("추가 학습이 필요 없어요. 코랩 단위를 쓰지 마세요.")
     elif r["thr_ok"]:
         L.append(f"임계값만 {r['thr_ok'][0]:.2f}~{r['thr_ok'][1]:.2f}로 바꾸면 이 사진들에서는 둘 다 기준을 넘어요 (단위 0). 같은 사진으로 고른 값이니 다른 영상에서 다시 채점하세요.")
