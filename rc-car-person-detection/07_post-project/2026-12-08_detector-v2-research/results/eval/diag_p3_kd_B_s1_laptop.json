@@ -1,0 +1,1694 @@
+[
+ {
+  "set": "e1",
+  "n_img": 1531,
+  "n_gt": 12404,
+  "thr": 0.25,
+  "model": "rc_v2_B_320x240_fp32.onnx",
+  "check": {
+   "map50_95": 0.3252,
+   "ap50": 0.6137,
+   "ap75": 0.3051,
+   "best_f1": 0.6479,
+   "recall@p0.75": 0.5689,
+   "recall_small_16_32": 0.3375
+  },
+  "at_thr": {
+   "precision": 0.7375,
+   "recall": 0.5754
+  },
+  "fn": [
+   {
+    "segment": "전체",
+    "n": 12404,
+    "recall": 0.5754,
+    "fn": 5267,
+    "fn_share": 1.0,
+    "unseen": 2429,
+    "low": 2380,
+    "loc": 330,
+    "merged": 128
+   },
+   {
+    "segment": "아주 작음 (<16px)",
+    "n": 1426,
+    "recall": 0.0435,
+    "fn": 1364,
+    "fn_share": 0.259,
+    "unseen": 1230,
+    "low": 94,
+    "loc": 30,
+    "merged": 10
+   },
+   {
+    "segment": "작음 (16~32px)",
+    "n": 1858,
+    "recall": 0.3466,
+    "fn": 1214,
+    "fn_share": 0.2305,
+    "unseen": 688,
+    "low": 390,
+    "loc": 116,
+    "merged": 20
+   },
+   {
+    "segment": "중간 (32~96px)",
+    "n": 6116,
+    "recall": 0.6499,
+    "fn": 2141,
+    "fn_share": 0.4065,
+    "unseen": 478,
+    "low": 1399,
+    "loc": 178,
+    "merged": 86
+   },
+   {
+    "segment": "큼 (96px 이상)",
+    "n": 3004,
+    "recall": 0.8176,
+    "fn": 548,
+    "fn_share": 0.104,
+    "unseen": 33,
+    "low": 497,
+    "loc": 6,
+    "merged": 12
+   },
+   {
+    "segment": "근접 (화면 60% 이상)",
+    "n": 593,
+    "recall": 0.9275,
+    "fn": 43,
+    "fn_share": 0.0082,
+    "unseen": 2,
+    "low": 39,
+    "loc": 0,
+    "merged": 2
+   },
+   {
+    "segment": "상반신·잘림",
+    "n": 6474,
+    "recall": 0.5769,
+    "fn": 2739,
+    "fn_share": 0.52,
+    "unseen": 1167,
+    "low": 1369,
+    "loc": 132,
+    "merged": 71
+   },
+   {
+    "segment": "한 장에 1~2명",
+    "n": 777,
+    "recall": 0.7477,
+    "fn": 196,
+    "fn_share": 0.0372,
+    "unseen": 56,
+    "low": 126,
+    "loc": 10,
+    "merged": 4
+   },
+   {
+    "segment": "한 장에 6명 이상",
+    "n": 10014,
+    "recall": 0.5537,
+    "fn": 4469,
+    "fn_share": 0.8485,
+    "unseen": 2212,
+    "low": 1836,
+    "loc": 302,
+    "merged": 119
+   }
+  ],
+  "fp": [
+   {
+    "segment": "전체",
+    "det": 9677,
+    "fp": 2540,
+    "precision": 0.7375,
+    "bg": 955,
+    "near": 555,
+    "loc": 828,
+    "dup": 202
+   },
+   {
+    "segment": "아주 작음 (<16px)",
+    "det": 96,
+    "fp": 39,
+    "precision": 0.5938,
+    "bg": 21,
+    "near": 4,
+    "loc": 12,
+    "dup": 2
+   },
+   {
+    "segment": "작음 (16~32px)",
+    "det": 1081,
+    "fp": 399,
+    "precision": 0.6309,
+    "bg": 159,
+    "near": 63,
+    "loc": 153,
+    "dup": 24
+   },
+   {
+    "segment": "중간 (32~96px)",
+    "det": 5045,
+    "fp": 1201,
+    "precision": 0.7619,
+    "bg": 354,
+    "near": 283,
+    "loc": 457,
+    "dup": 107
+   },
+   {
+    "segment": "큼 (96px 이상)",
+    "det": 3455,
+    "fp": 901,
+    "precision": 0.7392,
+    "bg": 421,
+    "near": 205,
+    "loc": 206,
+    "dup": 69
+   }
+  ],
+  "oracle": [
+   {
+    "fix": "unseen",
+    "d_map50_95": 0.0386,
+    "d_ap50": 0.073,
+    "d_ap75": 0.0361,
+    "d_best_f1": 0.0425,
+    "d_recall@p0.75": 0.0684
+   },
+   {
+    "fix": "score",
+    "d_map50_95": 0.0509,
+    "d_ap50": 0.1487,
+    "d_ap75": 0.0272,
+    "d_best_f1": 0.2198,
+    "d_recall@p0.75": 0.1973,
+    "d_recall_small_16_32": 0.218
+   },
+   {
+    "fix": "loc",
+    "d_map50_95": 0.0723,
+    "d_ap50": 0.1324,
+    "d_ap75": 0.0649,
+    "d_best_f1": 0.0726,
+    "d_recall@p0.75": 0.1189,
+    "d_recall_small_16_32": 0.1652
+   },
+   {
+    "fix": "bg",
+    "d_map50_95": 0.0174,
+    "d_ap50": 0.0405,
+    "d_ap75": 0.0116,
+    "d_best_f1": 0.029,
+    "d_recall@p0.75": 0.0401,
+    "d_recall_small_16_32": 0.0285
+   },
+   {
+    "fix": "dup",
+    "d_map50_95": -0.0035,
+    "d_ap50": 0.005,
+    "d_ap75": -0.0025,
+    "d_best_f1": 0.0053,
+    "d_recall@p0.75": 0.0081,
+    "d_recall_small_16_32": 0.0065
+   }
+  ],
+  "edges": [
+   {
+    "segment": "전체",
+    "tp": 7137,
+    "y2": {
+     "median_abs_pct_h": 2.53,
+     "p90_abs_pct_h": 14.7,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 1.22
+    },
+    "y1": {
+     "median_abs_pct_h": 2.69,
+     "p90_abs_pct_h": 11.1,
+     "bias_pct_h": -0.17,
+     "median_abs_input_px": 1.44
+    },
+    "x1": {
+     "median_abs_pct_h": 2.95,
+     "p90_abs_pct_h": 12.27,
+     "bias_pct_h": 0.21,
+     "median_abs_input_px": 1.42
+    },
+    "x2": {
+     "median_abs_pct_h": 2.88,
+     "p90_abs_pct_h": 11.97,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 1.39
+    }
+   },
+   {
+    "segment": "아주 작음 (<16px)",
+    "tp": 62,
+    "y2": {
+     "median_abs_pct_h": 9.59,
+     "p90_abs_pct_h": 39.18,
+     "bias_pct_h": 6.35,
+     "median_abs_input_px": 1.02
+    },
+    "y1": {
+     "median_abs_pct_h": 0.66,
+     "p90_abs_pct_h": 20.46,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 0.06
+    },
+    "x1": {
+     "median_abs_pct_h": 12.75,
+     "p90_abs_pct_h": 33.68,
+     "bias_pct_h": 7.37,
+     "median_abs_input_px": 1.16
+    },
+    "x2": {
+     "median_abs_pct_h": 12.67,
+     "p90_abs_pct_h": 33.59,
+     "bias_pct_h": -4.19,
+     "median_abs_input_px": 1.15
+    }
+   },
+   {
+    "segment": "작음 (16~32px)",
+    "tp": 644,
+    "y2": {
+     "median_abs_pct_h": 6.45,
+     "p90_abs_pct_h": 23.52,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 1.1
+    },
+    "y1": {
+     "median_abs_pct_h": 3.62,
+     "p90_abs_pct_h": 19.38,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 0.67
+    },
+    "x1": {
+     "median_abs_pct_h": 5.56,
+     "p90_abs_pct_h": 15.9,
+     "bias_pct_h": 2.55,
+     "median_abs_input_px": 1.0
+    },
+    "x2": {
+     "median_abs_pct_h": 5.57,
+     "p90_abs_pct_h": 14.16,
+     "bias_pct_h": -1.12,
+     "median_abs_input_px": 1.03
+    }
+   },
+   {
+    "segment": "중간 (32~96px)",
+    "tp": 3975,
+    "y2": {
+     "median_abs_pct_h": 3.37,
+     "p90_abs_pct_h": 14.79,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 1.29
+    },
+    "y1": {
+     "median_abs_pct_h": 3.39,
+     "p90_abs_pct_h": 12.19,
+     "bias_pct_h": -0.86,
+     "median_abs_input_px": 1.35
+    },
+    "x1": {
+     "median_abs_pct_h": 3.04,
+     "p90_abs_pct_h": 10.52,
+     "bias_pct_h": 0.15,
+     "median_abs_input_px": 1.18
+    },
+    "x2": {
+     "median_abs_pct_h": 2.98,
+     "p90_abs_pct_h": 10.65,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 1.16
+    }
+   },
+   {
+    "segment": "큼 (96px 이상)",
+    "tp": 2456,
+    "y2": {
+     "median_abs_pct_h": 1.02,
+     "p90_abs_pct_h": 8.97,
+     "bias_pct_h": -0.09,
+     "median_abs_input_px": 1.15
+    },
+    "y1": {
+     "median_abs_pct_h": 1.85,
+     "p90_abs_pct_h": 6.31,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 1.91
+    },
+    "x1": {
+     "median_abs_pct_h": 2.33,
+     "p90_abs_pct_h": 13.01,
+     "bias_pct_h": 0.06,
+     "median_abs_input_px": 2.49
+    },
+    "x2": {
+     "median_abs_pct_h": 2.19,
+     "p90_abs_pct_h": 12.2,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 2.33
+    }
+   },
+   {
+    "segment": "근접 (화면 60% 이상)",
+    "tp": 550,
+    "y2": {
+     "median_abs_pct_h": 0.87,
+     "p90_abs_pct_h": 4.57,
+     "bias_pct_h": -0.59,
+     "median_abs_input_px": 1.54
+    },
+    "y1": {
+     "median_abs_pct_h": 2.37,
+     "p90_abs_pct_h": 5.6,
+     "bias_pct_h": 1.74,
+     "median_abs_input_px": 4.05
+    },
+    "x1": {
+     "median_abs_pct_h": 2.17,
+     "p90_abs_pct_h": 11.41,
+     "bias_pct_h": 0.72,
+     "median_abs_input_px": 3.63
+    },
+    "x2": {
+     "median_abs_pct_h": 1.82,
+     "p90_abs_pct_h": 8.22,
+     "bias_pct_h": -0.5,
+     "median_abs_input_px": 3.06
+    }
+   },
+   {
+    "segment": "상반신·잘림",
+    "tp": 3735,
+    "y2": {
+     "median_abs_pct_h": 1.36,
+     "p90_abs_pct_h": 14.51,
+     "bias_pct_h": -0.08,
+     "median_abs_input_px": 0.88
+    },
+    "y1": {
+     "median_abs_pct_h": 2.14,
+     "p90_abs_pct_h": 10.06,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 1.37
+    },
+    "x1": {
+     "median_abs_pct_h": 3.51,
+     "p90_abs_pct_h": 16.6,
+     "bias_pct_h": 0.42,
+     "median_abs_input_px": 1.92
+    },
+    "x2": {
+     "median_abs_pct_h": 3.18,
+     "p90_abs_pct_h": 16.38,
+     "bias_pct_h": -0.26,
+     "median_abs_input_px": 1.77
+    }
+   },
+   {
+    "segment": "한 장에 1~2명",
+    "tp": 581,
+    "y2": {
+     "median_abs_pct_h": 1.59,
+     "p90_abs_pct_h": 12.02,
+     "bias_pct_h": -0.48,
+     "median_abs_input_px": 1.84
+    },
+    "y1": {
+     "median_abs_pct_h": 2.67,
+     "p90_abs_pct_h": 8.25,
+     "bias_pct_h": 0.85,
+     "median_abs_input_px": 2.85
+    },
+    "x1": {
+     "median_abs_pct_h": 2.77,
+     "p90_abs_pct_h": 13.96,
+     "bias_pct_h": 0.69,
+     "median_abs_input_px": 3.05
+    },
+    "x2": {
+     "median_abs_pct_h": 2.3,
+     "p90_abs_pct_h": 11.16,
+     "bias_pct_h": -0.23,
+     "median_abs_input_px": 2.6
+    }
+   },
+   {
+    "segment": "한 장에 6명 이상",
+    "tp": 5545,
+    "y2": {
+     "median_abs_pct_h": 3.05,
+     "p90_abs_pct_h": 15.34,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 1.2
+    },
+    "y1": {
+     "median_abs_pct_h": 2.89,
+     "p90_abs_pct_h": 11.97,
+     "bias_pct_h": -0.39,
+     "median_abs_input_px": 1.32
+    },
+    "x1": {
+     "median_abs_pct_h": 2.97,
+     "p90_abs_pct_h": 11.57,
+     "bias_pct_h": 0.14,
+     "median_abs_input_px": 1.23
+    },
+    "x2": {
+     "median_abs_pct_h": 2.99,
+     "p90_abs_pct_h": 11.46,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 1.23
+    }
+   }
+  ],
+  "ap_by_size": [
+   {
+    "size": "아주 작음 (<16px)",
+    "ap50": 0.0639,
+    "ap75": 0.0055
+   },
+   {
+    "size": "작음 (16~32px)",
+    "ap50": 0.3723,
+    "ap75": 0.109
+   },
+   {
+    "size": "중간 (32~96px)",
+    "ap50": 0.7158,
+    "ap75": 0.3192
+   },
+   {
+    "size": "큼 (96px 이상)",
+    "ap50": 0.8168,
+    "ap75": 0.5444
+   }
+  ],
+  "perfect_edge": [
+   {
+    "edge": "y2",
+    "d_ap75": 0.0829,
+    "d_map50_95": 0.0481
+   },
+   {
+    "edge": "y1",
+    "d_ap75": 0.063,
+    "d_map50_95": 0.0405
+   },
+   {
+    "edge": "x1",
+    "d_ap75": 0.126,
+    "d_map50_95": 0.0793
+   },
+   {
+    "edge": "x2",
+    "d_ap75": 0.1222,
+    "d_map50_95": 0.0771
+   },
+   {
+    "edge": "edges",
+    "d_ap75": 0.3086,
+    "d_map50_95": 0.2885
+   }
+  ],
+  "zoom": [
+   {
+    "size": "아주 작음 (<16px)",
+    "n": 800,
+    "x1": 0.0387,
+    "x2": 0.1263,
+    "missed_found_x2": 0.104,
+    "x3": 0.1762,
+    "missed_found_x3": 0.1638
+   },
+   {
+    "size": "작음 (16~32px)",
+    "n": 800,
+    "x1": 0.3275,
+    "x2": 0.5188,
+    "missed_found_x2": 0.355,
+    "x3": 0.515,
+    "missed_found_x3": 0.4257
+   },
+   {
+    "size": "중간 (32~96px)",
+    "n": 800,
+    "x1": 0.665,
+    "x2": 0.7712,
+    "missed_found_x2": 0.4403,
+    "x3": 0.7788,
+    "missed_found_x3": 0.5261
+   }
+  ]
+ },
+ {
+  "set": "e2dev",
+  "n_img": 235,
+  "n_gt": 2512,
+  "thr": 0.25,
+  "model": "rc_v2_B_320x240_fp32.onnx",
+  "check": {
+   "map50_95": 0.2883,
+   "ap50": 0.5536,
+   "ap75": 0.268,
+   "best_f1": 0.6138,
+   "recall@p0.75": 0.5171,
+   "recall_small_16_32": 0.2735
+  },
+  "at_thr": {
+   "precision": 0.7684,
+   "recall": 0.5084
+  },
+  "fn": [
+   {
+    "segment": "전체",
+    "n": 2512,
+    "recall": 0.5084,
+    "fn": 1235,
+    "fn_share": 1.0,
+    "unseen": 743,
+    "low": 419,
+    "loc": 39,
+    "merged": 34
+   },
+   {
+    "segment": "아주 작음 (<16px)",
+    "n": 561,
+    "recall": 0.0125,
+    "fn": 554,
+    "fn_share": 0.4486,
+    "unseen": 528,
+    "low": 18,
+    "loc": 7,
+    "merged": 1
+   },
+   {
+    "segment": "작음 (16~32px)",
+    "n": 245,
+    "recall": 0.2735,
+    "fn": 178,
+    "fn_share": 0.1441,
+    "unseen": 103,
+    "low": 57,
+    "loc": 14,
+    "merged": 4
+   },
+   {
+    "segment": "중간 (32~96px)",
+    "n": 1093,
+    "recall": 0.6377,
+    "fn": 396,
+    "fn_share": 0.3206,
+    "unseen": 108,
+    "low": 245,
+    "loc": 16,
+    "merged": 27
+   },
+   {
+    "segment": "큼 (96px 이상)",
+    "n": 613,
+    "recall": 0.8254,
+    "fn": 107,
+    "fn_share": 0.0866,
+    "unseen": 4,
+    "low": 99,
+    "loc": 2,
+    "merged": 2
+   },
+   {
+    "segment": "근접 (화면 60% 이상)",
+    "n": 73,
+    "recall": 0.9589,
+    "fn": 3,
+    "fn_share": 0.0024,
+    "unseen": 0,
+    "low": 3,
+    "loc": 0,
+    "merged": 0
+   },
+   {
+    "segment": "상반신·잘림",
+    "n": 1171,
+    "recall": 0.4979,
+    "fn": 588,
+    "fn_share": 0.4761,
+    "unseen": 310,
+    "low": 242,
+    "loc": 14,
+    "merged": 22
+   },
+   {
+    "segment": "한 장에 1~2명",
+    "n": 99,
+    "recall": 0.7475,
+    "fn": 25,
+    "fn_share": 0.0202,
+    "unseen": 6,
+    "low": 18,
+    "loc": 1,
+    "merged": 0
+   },
+   {
+    "segment": "한 장에 6명 이상",
+    "n": 2240,
+    "recall": 0.4844,
+    "fn": 1155,
+    "fn_share": 0.9352,
+    "unseen": 728,
+    "low": 357,
+    "loc": 37,
+    "merged": 33
+   }
+  ],
+  "fp": [
+   {
+    "segment": "전체",
+    "det": 1662,
+    "fp": 385,
+    "precision": 0.7684,
+    "bg": 143,
+    "near": 106,
+    "loc": 96,
+    "dup": 40
+   },
+   {
+    "segment": "아주 작음 (<16px)",
+    "det": 18,
+    "fp": 11,
+    "precision": 0.3889,
+    "bg": 6,
+    "near": 1,
+    "loc": 4,
+    "dup": 0
+   },
+   {
+    "segment": "작음 (16~32px)",
+    "det": 110,
+    "fp": 44,
+    "precision": 0.6,
+    "bg": 20,
+    "near": 5,
+    "loc": 16,
+    "dup": 3
+   },
+   {
+    "segment": "중간 (32~96px)",
+    "det": 877,
+    "fp": 206,
+    "precision": 0.7651,
+    "bg": 71,
+    "near": 61,
+    "loc": 49,
+    "dup": 25
+   },
+   {
+    "segment": "큼 (96px 이상)",
+    "det": 657,
+    "fp": 124,
+    "precision": 0.8113,
+    "bg": 46,
+    "near": 39,
+    "loc": 27,
+    "dup": 12
+   }
+  ],
+  "oracle": [
+   {
+    "fix": "unseen",
+    "d_map50_95": 0.072,
+    "d_ap50": 0.1394,
+    "d_ap75": 0.0669,
+    "d_best_f1": 0.0859,
+    "d_recall@p0.75": 0.1314
+   },
+   {
+    "fix": "score",
+    "d_map50_95": 0.0406,
+    "d_ap50": 0.1197,
+    "d_ap75": 0.0219,
+    "d_best_f1": 0.1915,
+    "d_recall@p0.75": 0.1568,
+    "d_recall_small_16_32": 0.2327
+   },
+   {
+    "fix": "loc",
+    "d_map50_95": 0.0652,
+    "d_ap50": 0.1182,
+    "d_ap75": 0.0596,
+    "d_best_f1": 0.0614,
+    "d_recall@p0.75": 0.0896,
+    "d_recall_small_16_32": 0.1796
+   },
+   {
+    "fix": "bg",
+    "d_map50_95": 0.0136,
+    "d_ap50": 0.0309,
+    "d_ap75": 0.0097,
+    "d_best_f1": 0.0234,
+    "d_recall@p0.75": 0.0267,
+    "d_recall_small_16_32": 0.0122
+   },
+   {
+    "fix": "dup",
+    "d_map50_95": -0.0035,
+    "d_ap50": 0.0051,
+    "d_ap75": -0.0028,
+    "d_best_f1": 0.0057,
+    "d_recall@p0.75": 0.008,
+    "d_recall_small_16_32": 0.0
+   }
+  ],
+  "edges": [
+   {
+    "segment": "전체",
+    "tp": 1277,
+    "y2": {
+     "median_abs_pct_h": 2.69,
+     "p90_abs_pct_h": 14.88,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 1.55
+    },
+    "y1": {
+     "median_abs_pct_h": 2.5,
+     "p90_abs_pct_h": 10.31,
+     "bias_pct_h": -1.14,
+     "median_abs_input_px": 1.46
+    },
+    "x1": {
+     "median_abs_pct_h": 2.7,
+     "p90_abs_pct_h": 11.73,
+     "bias_pct_h": -0.0,
+     "median_abs_input_px": 1.52
+    },
+    "x2": {
+     "median_abs_pct_h": 2.82,
+     "p90_abs_pct_h": 11.15,
+     "bias_pct_h": 0.36,
+     "median_abs_input_px": 1.61
+    }
+   },
+   {
+    "segment": "작음 (16~32px)",
+    "tp": 67,
+    "y2": {
+     "median_abs_pct_h": 5.33,
+     "p90_abs_pct_h": 16.54,
+     "bias_pct_h": -0.87,
+     "median_abs_input_px": 0.97
+    },
+    "y1": {
+     "median_abs_pct_h": 6.95,
+     "p90_abs_pct_h": 20.26,
+     "bias_pct_h": -0.18,
+     "median_abs_input_px": 1.16
+    },
+    "x1": {
+     "median_abs_pct_h": 6.58,
+     "p90_abs_pct_h": 16.29,
+     "bias_pct_h": 2.69,
+     "median_abs_input_px": 1.06
+    },
+    "x2": {
+     "median_abs_pct_h": 6.03,
+     "p90_abs_pct_h": 13.74,
+     "bias_pct_h": -2.41,
+     "median_abs_input_px": 1.13
+    }
+   },
+   {
+    "segment": "중간 (32~96px)",
+    "tp": 697,
+    "y2": {
+     "median_abs_pct_h": 3.11,
+     "p90_abs_pct_h": 16.25,
+     "bias_pct_h": 0.78,
+     "median_abs_input_px": 1.47
+    },
+    "y1": {
+     "median_abs_pct_h": 3.12,
+     "p90_abs_pct_h": 10.72,
+     "bias_pct_h": -1.73,
+     "median_abs_input_px": 1.42
+    },
+    "x1": {
+     "median_abs_pct_h": 3.32,
+     "p90_abs_pct_h": 12.25,
+     "bias_pct_h": -0.03,
+     "median_abs_input_px": 1.52
+    },
+    "x2": {
+     "median_abs_pct_h": 3.3,
+     "p90_abs_pct_h": 11.52,
+     "bias_pct_h": 0.67,
+     "median_abs_input_px": 1.46
+    }
+   },
+   {
+    "segment": "큼 (96px 이상)",
+    "tp": 506,
+    "y2": {
+     "median_abs_pct_h": 1.89,
+     "p90_abs_pct_h": 10.33,
+     "bias_pct_h": -0.21,
+     "median_abs_input_px": 1.83
+    },
+    "y1": {
+     "median_abs_pct_h": 1.66,
+     "p90_abs_pct_h": 6.16,
+     "bias_pct_h": -0.67,
+     "median_abs_input_px": 1.58
+    },
+    "x1": {
+     "median_abs_pct_h": 1.83,
+     "p90_abs_pct_h": 8.37,
+     "bias_pct_h": -0.04,
+     "median_abs_input_px": 1.66
+    },
+    "x2": {
+     "median_abs_pct_h": 2.06,
+     "p90_abs_pct_h": 8.58,
+     "bias_pct_h": 0.12,
+     "median_abs_input_px": 2.01
+    }
+   },
+   {
+    "segment": "근접 (화면 60% 이상)",
+    "tp": 70,
+    "y2": {
+     "median_abs_pct_h": 1.33,
+     "p90_abs_pct_h": 5.33,
+     "bias_pct_h": 0.12,
+     "median_abs_input_px": 1.94
+    },
+    "y1": {
+     "median_abs_pct_h": 1.21,
+     "p90_abs_pct_h": 3.76,
+     "bias_pct_h": -0.6,
+     "median_abs_input_px": 1.74
+    },
+    "x1": {
+     "median_abs_pct_h": 1.14,
+     "p90_abs_pct_h": 7.03,
+     "bias_pct_h": -0.25,
+     "median_abs_input_px": 1.61
+    },
+    "x2": {
+     "median_abs_pct_h": 1.91,
+     "p90_abs_pct_h": 5.01,
+     "bias_pct_h": 0.48,
+     "median_abs_input_px": 2.88
+    }
+   },
+   {
+    "segment": "상반신·잘림",
+    "tp": 583,
+    "y2": {
+     "median_abs_pct_h": 1.32,
+     "p90_abs_pct_h": 12.25,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 0.81
+    },
+    "y1": {
+     "median_abs_pct_h": 2.15,
+     "p90_abs_pct_h": 10.96,
+     "bias_pct_h": -0.42,
+     "median_abs_input_px": 1.22
+    },
+    "x1": {
+     "median_abs_pct_h": 3.05,
+     "p90_abs_pct_h": 15.31,
+     "bias_pct_h": 0.12,
+     "median_abs_input_px": 1.75
+    },
+    "x2": {
+     "median_abs_pct_h": 3.33,
+     "p90_abs_pct_h": 15.52,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 1.86
+    }
+   },
+   {
+    "segment": "한 장에 1~2명",
+    "tp": 74,
+    "y2": {
+     "median_abs_pct_h": 2.63,
+     "p90_abs_pct_h": 18.12,
+     "bias_pct_h": 0.7,
+     "median_abs_input_px": 1.88
+    },
+    "y1": {
+     "median_abs_pct_h": 2.6,
+     "p90_abs_pct_h": 11.1,
+     "bias_pct_h": -0.56,
+     "median_abs_input_px": 1.87
+    },
+    "x1": {
+     "median_abs_pct_h": 2.51,
+     "p90_abs_pct_h": 14.17,
+     "bias_pct_h": 0.09,
+     "median_abs_input_px": 1.7
+    },
+    "x2": {
+     "median_abs_pct_h": 2.67,
+     "p90_abs_pct_h": 13.4,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 1.7
+    }
+   },
+   {
+    "segment": "한 장에 6명 이상",
+    "tp": 1085,
+    "y2": {
+     "median_abs_pct_h": 2.77,
+     "p90_abs_pct_h": 15.37,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 1.57
+    },
+    "y1": {
+     "median_abs_pct_h": 2.61,
+     "p90_abs_pct_h": 10.32,
+     "bias_pct_h": -1.26,
+     "median_abs_input_px": 1.45
+    },
+    "x1": {
+     "median_abs_pct_h": 2.7,
+     "p90_abs_pct_h": 10.73,
+     "bias_pct_h": -0.08,
+     "median_abs_input_px": 1.5
+    },
+    "x2": {
+     "median_abs_pct_h": 2.82,
+     "p90_abs_pct_h": 10.47,
+     "bias_pct_h": 0.4,
+     "median_abs_input_px": 1.57
+    }
+   }
+  ],
+  "ap_by_size": [
+   {
+    "size": "아주 작음 (<16px)",
+    "ap50": 0.0214,
+    "ap75": 0.0001
+   },
+   {
+    "size": "작음 (16~32px)",
+    "ap50": 0.3129,
+    "ap75": 0.0563
+   },
+   {
+    "size": "중간 (32~96px)",
+    "ap50": 0.7028,
+    "ap75": 0.3029
+   },
+   {
+    "size": "큼 (96px 이상)",
+    "ap50": 0.8592,
+    "ap75": 0.5295
+   }
+  ],
+  "perfect_edge": [
+   {
+    "edge": "y2",
+    "d_ap75": 0.0906,
+    "d_map50_95": 0.047
+   },
+   {
+    "edge": "y1",
+    "d_ap75": 0.0527,
+    "d_map50_95": 0.032
+   },
+   {
+    "edge": "x1",
+    "d_ap75": 0.1246,
+    "d_map50_95": 0.0734
+   },
+   {
+    "edge": "x2",
+    "d_ap75": 0.1163,
+    "d_map50_95": 0.0723
+   },
+   {
+    "edge": "edges",
+    "d_ap75": 0.2856,
+    "d_map50_95": 0.2652
+   }
+  ],
+  "zoom": [
+   {
+    "size": "아주 작음 (<16px)",
+    "n": 561,
+    "x1": 0.0125,
+    "x2": 0.0784,
+    "missed_found_x2": 0.074,
+    "x3": 0.1283,
+    "missed_found_x3": 0.1227
+   },
+   {
+    "size": "작음 (16~32px)",
+    "n": 245,
+    "x1": 0.2735,
+    "x2": 0.4531,
+    "missed_found_x2": 0.2865,
+    "x3": 0.5306,
+    "missed_found_x3": 0.4101
+   },
+   {
+    "size": "중간 (32~96px)",
+    "n": 800,
+    "x1": 0.6388,
+    "x2": 0.7937,
+    "missed_found_x2": 0.4983,
+    "x3": 0.805,
+    "missed_found_x3": 0.5433
+   }
+  ]
+ },
+ {
+  "set": "coco",
+  "n_img": 2686,
+  "n_gt": 10735,
+  "thr": 0.25,
+  "model": "rc_v2_B_320x240_fp32.onnx",
+  "check": {
+   "map50_95": 0.2586,
+   "ap50": 0.4992,
+   "ap75": 0.2327,
+   "best_f1": 0.5527,
+   "recall@p0.75": 0.4328,
+   "recall_small_16_32": 0.1221
+  },
+  "at_thr": {
+   "precision": 0.7376,
+   "recall": 0.4393
+  },
+  "fn": [
+   {
+    "segment": "전체",
+    "n": 10735,
+    "recall": 0.4393,
+    "fn": 6019,
+    "fn_share": 1.0,
+    "unseen": 3263,
+    "low": 2522,
+    "loc": 166,
+    "merged": 68
+   },
+   {
+    "segment": "아주 작음 (<16px)",
+    "n": 1554,
+    "recall": 0.0051,
+    "fn": 1546,
+    "fn_share": 0.2569,
+    "unseen": 1435,
+    "low": 92,
+    "loc": 16,
+    "merged": 3
+   },
+   {
+    "segment": "작음 (16~32px)",
+    "n": 1966,
+    "recall": 0.0987,
+    "fn": 1772,
+    "fn_share": 0.2944,
+    "unseen": 1149,
+    "low": 550,
+    "loc": 58,
+    "merged": 15
+   },
+   {
+    "segment": "중간 (32~96px)",
+    "n": 3579,
+    "recall": 0.4348,
+    "fn": 2023,
+    "fn_share": 0.3361,
+    "unseen": 626,
+    "low": 1292,
+    "loc": 65,
+    "merged": 40
+   },
+   {
+    "segment": "큼 (96px 이상)",
+    "n": 3636,
+    "recall": 0.8135,
+    "fn": 678,
+    "fn_share": 0.1126,
+    "unseen": 53,
+    "low": 588,
+    "loc": 27,
+    "merged": 10
+   },
+   {
+    "segment": "근접 (화면 60% 이상)",
+    "n": 1596,
+    "recall": 0.9173,
+    "fn": 132,
+    "fn_share": 0.0219,
+    "unseen": 5,
+    "low": 123,
+    "loc": 2,
+    "merged": 2
+   },
+   {
+    "segment": "상반신·잘림",
+    "n": 5182,
+    "recall": 0.4496,
+    "fn": 2852,
+    "fn_share": 0.4738,
+    "unseen": 1400,
+    "low": 1341,
+    "loc": 87,
+    "merged": 24
+   },
+   {
+    "segment": "실내",
+    "n": 1787,
+    "recall": 0.5204,
+    "fn": 857,
+    "fn_share": 0.1424,
+    "unseen": 336,
+    "low": 481,
+    "loc": 32,
+    "merged": 8
+   },
+   {
+    "segment": "실외·기타",
+    "n": 8948,
+    "recall": 0.4231,
+    "fn": 5162,
+    "fn_share": 0.8576,
+    "unseen": 2927,
+    "low": 2041,
+    "loc": 134,
+    "merged": 60
+   },
+   {
+    "segment": "한 장에 1~2명",
+    "n": 1913,
+    "recall": 0.689,
+    "fn": 595,
+    "fn_share": 0.0989,
+    "unseen": 175,
+    "low": 392,
+    "loc": 24,
+    "merged": 4
+   },
+   {
+    "segment": "한 장에 6명 이상",
+    "n": 6836,
+    "recall": 0.3509,
+    "fn": 4437,
+    "fn_share": 0.7372,
+    "unseen": 2645,
+    "low": 1622,
+    "loc": 111,
+    "merged": 59
+   }
+  ],
+  "fp": [
+   {
+    "segment": "전체",
+    "det": 6394,
+    "fp": 1678,
+    "precision": 0.7376,
+    "bg": 666,
+    "near": 350,
+    "loc": 576,
+    "dup": 86
+   },
+   {
+    "segment": "아주 작음 (<16px)",
+    "det": 7,
+    "fp": 3,
+    "precision": 0.5714,
+    "bg": 1,
+    "near": 0,
+    "loc": 2,
+    "dup": 0
+   },
+   {
+    "segment": "작음 (16~32px)",
+    "det": 275,
+    "fp": 129,
+    "precision": 0.5309,
+    "bg": 85,
+    "near": 4,
+    "loc": 39,
+    "dup": 1
+   },
+   {
+    "segment": "중간 (32~96px)",
+    "det": 2106,
+    "fp": 584,
+    "precision": 0.7227,
+    "bg": 286,
+    "near": 76,
+    "loc": 206,
+    "dup": 16
+   },
+   {
+    "segment": "큼 (96px 이상)",
+    "det": 4006,
+    "fp": 962,
+    "precision": 0.7599,
+    "bg": 294,
+    "near": 270,
+    "loc": 329,
+    "dup": 69
+   },
+   {
+    "segment": "실내",
+    "det": 1326,
+    "fp": 396,
+    "precision": 0.7014,
+    "bg": 135,
+    "near": 92,
+    "loc": 147,
+    "dup": 22
+   },
+   {
+    "segment": "실외·기타",
+    "det": 5068,
+    "fp": 1282,
+    "precision": 0.747,
+    "bg": 531,
+    "near": 258,
+    "loc": 429,
+    "dup": 64
+   }
+  ],
+  "oracle": [
+   {
+    "fix": "unseen",
+    "d_map50_95": 0.0584,
+    "d_ap50": 0.1133,
+    "d_ap75": 0.0524,
+    "d_best_f1": 0.0714,
+    "d_recall@p0.75": 0.0995
+   },
+   {
+    "fix": "score",
+    "d_map50_95": 0.056,
+    "d_ap50": 0.1741,
+    "d_ap75": 0.0261,
+    "d_best_f1": 0.2521,
+    "d_recall@p0.75": 0.2406,
+    "d_recall_small_16_32": 0.2548
+   },
+   {
+    "fix": "loc",
+    "d_map50_95": 0.0646,
+    "d_ap50": 0.1209,
+    "d_ap75": 0.0559,
+    "d_best_f1": 0.0664,
+    "d_recall@p0.75": 0.0935,
+    "d_recall_small_16_32": 0.0788
+   },
+   {
+    "fix": "bg",
+    "d_map50_95": 0.0148,
+    "d_ap50": 0.0382,
+    "d_ap75": 0.0078,
+    "d_best_f1": 0.0331,
+    "d_recall@p0.75": 0.0473,
+    "d_recall_small_16_32": 0.0148
+   },
+   {
+    "fix": "dup",
+    "d_map50_95": -0.0033,
+    "d_ap50": 0.0041,
+    "d_ap75": -0.0031,
+    "d_best_f1": 0.0043,
+    "d_recall@p0.75": 0.0047,
+    "d_recall_small_16_32": 0.0
+   }
+  ],
+  "edges": [
+   {
+    "segment": "전체",
+    "tp": 4716,
+    "y2": {
+     "median_abs_pct_h": 2.68,
+     "p90_abs_pct_h": 16.78,
+     "bias_pct_h": 0.39,
+     "median_abs_input_px": 2.33
+    },
+    "y1": {
+     "median_abs_pct_h": 2.65,
+     "p90_abs_pct_h": 10.88,
+     "bias_pct_h": -0.54,
+     "median_abs_input_px": 2.17
+    },
+    "x1": {
+     "median_abs_pct_h": 2.65,
+     "p90_abs_pct_h": 12.06,
+     "bias_pct_h": -0.04,
+     "median_abs_input_px": 2.18
+    },
+    "x2": {
+     "median_abs_pct_h": 2.59,
+     "p90_abs_pct_h": 11.89,
+     "bias_pct_h": 0.03,
+     "median_abs_input_px": 2.06
+    }
+   },
+   {
+    "segment": "작음 (16~32px)",
+    "tp": 194,
+    "y2": {
+     "median_abs_pct_h": 6.45,
+     "p90_abs_pct_h": 24.64,
+     "bias_pct_h": 1.9,
+     "median_abs_input_px": 1.22
+    },
+    "y1": {
+     "median_abs_pct_h": 8.1,
+     "p90_abs_pct_h": 23.51,
+     "bias_pct_h": -5.95,
+     "median_abs_input_px": 1.55
+    },
+    "x1": {
+     "median_abs_pct_h": 5.18,
+     "p90_abs_pct_h": 15.58,
+     "bias_pct_h": -0.31,
+     "median_abs_input_px": 0.98
+    },
+    "x2": {
+     "median_abs_pct_h": 5.14,
+     "p90_abs_pct_h": 15.5,
+     "bias_pct_h": 0.43,
+     "median_abs_input_px": 0.91
+    }
+   },
+   {
+    "segment": "중간 (32~96px)",
+    "tp": 1556,
+    "y2": {
+     "median_abs_pct_h": 4.2,
+     "p90_abs_pct_h": 19.55,
+     "bias_pct_h": 1.28,
+     "median_abs_input_px": 1.8
+    },
+    "y1": {
+     "median_abs_pct_h": 3.61,
+     "p90_abs_pct_h": 12.15,
+     "bias_pct_h": -2.3,
+     "median_abs_input_px": 1.57
+    },
+    "x1": {
+     "median_abs_pct_h": 3.77,
+     "p90_abs_pct_h": 12.51,
+     "bias_pct_h": -1.02,
+     "median_abs_input_px": 1.61
+    },
+    "x2": {
+     "median_abs_pct_h": 3.59,
+     "p90_abs_pct_h": 12.57,
+     "bias_pct_h": 1.18,
+     "median_abs_input_px": 1.62
+    }
+   },
+   {
+    "segment": "큼 (96px 이상)",
+    "tp": 2958,
+    "y2": {
+     "median_abs_pct_h": 2.07,
+     "p90_abs_pct_h": 13.86,
+     "bias_pct_h": 0.12,
+     "median_abs_input_px": 2.81
+    },
+    "y1": {
+     "median_abs_pct_h": 2.18,
+     "p90_abs_pct_h": 7.67,
+     "bias_pct_h": 0.1,
+     "median_abs_input_px": 2.84
+    },
+    "x1": {
+     "median_abs_pct_h": 2.12,
+     "p90_abs_pct_h": 11.39,
+     "bias_pct_h": 0.08,
+     "median_abs_input_px": 2.8
+    },
+    "x2": {
+     "median_abs_pct_h": 1.96,
+     "p90_abs_pct_h": 10.99,
+     "bias_pct_h": -0.21,
+     "median_abs_input_px": 2.62
+    }
+   },
+   {
+    "segment": "근접 (화면 60% 이상)",
+    "tp": 1464,
+    "y2": {
+     "median_abs_pct_h": 1.61,
+     "p90_abs_pct_h": 8.8,
+     "bias_pct_h": -0.2,
+     "median_abs_input_px": 2.87
+    },
+    "y1": {
+     "median_abs_pct_h": 2.31,
+     "p90_abs_pct_h": 6.3,
+     "bias_pct_h": 1.73,
+     "median_abs_input_px": 4.31
+    },
+    "x1": {
+     "median_abs_pct_h": 2.11,
+     "p90_abs_pct_h": 12.28,
+     "bias_pct_h": 0.81,
+     "median_abs_input_px": 3.82
+    },
+    "x2": {
+     "median_abs_pct_h": 1.85,
+     "p90_abs_pct_h": 10.93,
+     "bias_pct_h": -0.75,
+     "median_abs_input_px": 3.38
+    }
+   },
+   {
+    "segment": "상반신·잘림",
+    "tp": 2330,
+    "y2": {
+     "median_abs_pct_h": 2.25,
+     "p90_abs_pct_h": 17.86,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 2.24
+    },
+    "y1": {
+     "median_abs_pct_h": 2.59,
+     "p90_abs_pct_h": 11.9,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 2.6
+    },
+    "x1": {
+     "median_abs_pct_h": 2.73,
+     "p90_abs_pct_h": 16.44,
+     "bias_pct_h": 0.21,
+     "median_abs_input_px": 2.71
+    },
+    "x2": {
+     "median_abs_pct_h": 2.78,
+     "p90_abs_pct_h": 16.02,
+     "bias_pct_h": -0.23,
+     "median_abs_input_px": 2.56
+    }
+   },
+   {
+    "segment": "실내",
+    "tp": 930,
+    "y2": {
+     "median_abs_pct_h": 3.06,
+     "p90_abs_pct_h": 20.34,
+     "bias_pct_h": 0.22,
+     "median_abs_input_px": 3.31
+    },
+    "y1": {
+     "median_abs_pct_h": 2.33,
+     "p90_abs_pct_h": 8.37,
+     "bias_pct_h": -0.0,
+     "median_abs_input_px": 2.68
+    },
+    "x1": {
+     "median_abs_pct_h": 2.73,
+     "p90_abs_pct_h": 16.04,
+     "bias_pct_h": 0.16,
+     "median_abs_input_px": 3.23
+    },
+    "x2": {
+     "median_abs_pct_h": 2.52,
+     "p90_abs_pct_h": 13.25,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 2.61
+    }
+   },
+   {
+    "segment": "실외·기타",
+    "tp": 3786,
+    "y2": {
+     "median_abs_pct_h": 2.62,
+     "p90_abs_pct_h": 15.48,
+     "bias_pct_h": 0.45,
+     "median_abs_input_px": 2.14
+    },
+    "y1": {
+     "median_abs_pct_h": 2.73,
+     "p90_abs_pct_h": 11.42,
+     "bias_pct_h": -0.72,
+     "median_abs_input_px": 2.12
+    },
+    "x1": {
+     "median_abs_pct_h": 2.64,
+     "p90_abs_pct_h": 11.16,
+     "bias_pct_h": -0.12,
+     "median_abs_input_px": 1.99
+    },
+    "x2": {
+     "median_abs_pct_h": 2.62,
+     "p90_abs_pct_h": 11.63,
+     "bias_pct_h": 0.07,
+     "median_abs_input_px": 1.98
+    }
+   },
+   {
+    "segment": "한 장에 1~2명",
+    "tp": 1318,
+    "y2": {
+     "median_abs_pct_h": 2.14,
+     "p90_abs_pct_h": 14.75,
+     "bias_pct_h": 0.0,
+     "median_abs_input_px": 2.75
+    },
+    "y1": {
+     "median_abs_pct_h": 2.53,
+     "p90_abs_pct_h": 8.07,
+     "bias_pct_h": 0.74,
+     "median_abs_input_px": 3.2
+    },
+    "x1": {
+     "median_abs_pct_h": 2.41,
+     "p90_abs_pct_h": 13.67,
+     "bias_pct_h": 0.42,
+     "median_abs_input_px": 3.03
+    },
+    "x2": {
+     "median_abs_pct_h": 2.37,
+     "p90_abs_pct_h": 12.88,
+     "bias_pct_h": -0.59,
+     "median_abs_input_px": 2.84
+    }
+   },
+   {
+    "segment": "한 장에 6명 이상",
+    "tp": 2399,
+    "y2": {
+     "median_abs_pct_h": 3.29,
+     "p90_abs_pct_h": 18.85,
+     "bias_pct_h": 0.83,
+     "median_abs_input_px": 2.11
+    },
+    "y1": {
+     "median_abs_pct_h": 3.11,
+     "p90_abs_pct_h": 12.6,
+     "bias_pct_h": -1.44,
+     "median_abs_input_px": 1.99
+    },
+    "x1": {
+     "median_abs_pct_h": 2.97,
+     "p90_abs_pct_h": 11.4,
+     "bias_pct_h": -0.41,
+     "median_abs_input_px": 1.8
+    },
+    "x2": {
+     "median_abs_pct_h": 2.89,
+     "p90_abs_pct_h": 11.91,
+     "bias_pct_h": 0.51,
+     "median_abs_input_px": 1.74
+    }
+   }
+  ],
+  "ap_by_size": [
+   {
+    "size": "아주 작음 (<16px)",
+    "ap50": 0.0248,
+    "ap75": 0.0033
+   },
+   {
+    "size": "작음 (16~32px)",
+    "ap50": 0.1596,
+    "ap75": 0.0097
+   },
+   {
+    "size": "중간 (32~96px)",
+    "ap50": 0.5274,
+    "ap75": 0.1441
+   },
+   {
+    "size": "큼 (96px 이상)",
+    "ap50": 0.8385,
+    "ap75": 0.5036
+   }
+  ],
+  "perfect_edge": [
+   {
+    "edge": "y2",
+    "d_ap75": 0.0699,
+    "d_map50_95": 0.0433
+   },
+   {
+    "edge": "y1",
+    "d_ap75": 0.0509,
+    "d_map50_95": 0.0334
+   },
+   {
+    "edge": "x1",
+    "d_ap75": 0.1051,
+    "d_map50_95": 0.0642
+   },
+   {
+    "edge": "x2",
+    "d_ap75": 0.1009,
+    "d_map50_95": 0.0623
+   },
+   {
+    "edge": "edges",
+    "d_ap75": 0.2665,
+    "d_map50_95": 0.2406
+   }
+  ],
+  "zoom": [
+   {
+    "size": "아주 작음 (<16px)",
+    "n": 800,
+    "x1": 0.0025,
+    "x2": 0.0938,
+    "missed_found_x2": 0.0915,
+    "x3": 0.2238,
+    "missed_found_x3": 0.2218
+   },
+   {
+    "size": "작음 (16~32px)",
+    "n": 800,
+    "x1": 0.1087,
+    "x2": 0.4125,
+    "missed_found_x2": 0.3478,
+    "x3": 0.5487,
+    "missed_found_x3": 0.4993
+   },
+   {
+    "size": "중간 (32~96px)",
+    "n": 800,
+    "x1": 0.4475,
+    "x2": 0.675,
+    "missed_found_x2": 0.4548,
+    "x3": 0.7562,
+    "missed_found_x3": 0.6041
+   }
+  ]
+ }
+]

@@ -1,0 +1,15 @@
+{
+ "base": "oh_ft_B.json",
+ "name": "smoke_oh_ft",
+ "data": {
+  "workers": 0,
+  "samples_per_epoch": 16
+ },
+ "train": {
+  "init_sha256": "",
+  "epochs": 1,
+  "batch": 16,
+  "amp": false,
+  "warmup_epochs": 1
+ }
+}

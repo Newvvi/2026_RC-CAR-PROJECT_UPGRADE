@@ -5,6 +5,7 @@ optimizer/EMA/warmup-cosine, loss (QFL + CIoU, TAL), KD and export.  See configs
 
 Auto-resume: if <out>/last.pt exists the run continues from the next epoch (optimizer, EMA, scaler, best, RNG).
 Every epoch: last.pt (atomic), log.jsonl, best.pt on best validation mAP50:95 (EMA weights).
+Fine-tuning (train.init = a best.pt, configs/oh_ft_*.json): see finetune.py; runs without train.init are unchanged.
 At the end: best EMA -> RepConv reparam -> ONNX (boxes/scores contract) + ORT parity check -> done.json.
 """
 from __future__ import annotations
@@ -28,9 +29,10 @@ from torch import nn
 from torch.utils.data import DataLoader
 
 from .blocks import reparameterize
+from . import finetune as ft
 from .config import PRESETS, ModelConfig
 from .data import (Entry, TrainDataset, ValCache, ValDataset, build_jpeg_cache, collate_train, collate_val, epoch_items,
-                   load_index, preload_labels, seed_worker)
+                   load_index, mix_items, preload_labels, seed_worker)
 from .evaluation import GroupEval, ImageRecord, slices_for, to_ref
 from .loss import DetLoss
 from .model import Detector, ExportWrapper, count_params
@@ -117,8 +119,9 @@ def set_lr(opt: torch.optim.Optimizer, t: dict, it: int, warm_it: int, total_it:
 
 # ---- validation -----------------------------------------------------------------------------------------------
 @torch.no_grad()
-def evaluate(model: nn.Module, vc: ValCache, device: torch.device, batch: int = 32) -> dict[str, float]:
-    """rc_car_v2 letterbox (cached) -> boxes/scores -> conf 0.05, NMS 0.5, top 100 -> source px (clamped) -> 448x336 ref."""
+def evaluate(model: nn.Module, vc: ValCache, device: torch.device, batch: int = 32, op_thr: float | None = None) -> dict[str, float]:
+    """rc_car_v2 letterbox (cached) -> boxes/scores -> conf 0.05, NMS 0.5, top 100 -> source px (clamped) -> 448x336 ref.
+    op_thr: fixed operating threshold for precision/recall/f1 (None = best-F1 threshold)."""
     import torchvision
     model.eval()
     wrap = ExportWrapper(model)
@@ -134,7 +137,7 @@ def evaluate(model: nn.Module, vc: ValCache, device: torch.device, batch: int = 
             det = to_ref(lb.to_source(b[keep].cpu().numpy()), w0, h0)
             recs.append(ImageRecord(group=str(len(recs)), gt=to_ref(gt, w0, h0), det=det, scores=s[keep].cpu().numpy(),
                                     gt_slices=slices_for(gt, w0, h0)))
-    return GroupEval(recs).metrics()
+    return GroupEval(recs).metrics(op_thr=op_thr)
 
 
 def evaluate_onnx(path: Path, root: Path, entries: list[Entry], workers: int = 2, threads: int = 0) -> dict[str, float]:
@@ -196,9 +199,12 @@ def train_rc(cfg: dict, root: Path, out: Path, device: torch.device, max_hours: 
     torch.backends.cudnn.benchmark = True
     entries = load_index(root)
     lim = d_cfg.get("limit", 0)
-    tr_src = {"v1_train", "coco", "coco_neg"}
+    init = t_cfg.get("init") or ""               # fine-tuning start weights ("" = train from scratch, as before)
+    mix = d_cfg.get("mix") or None               # {source: share of the epoch}; None = v1 + coco_ratio / neg_ratio
+    tr_src = set(mix) if mix else {"v1_train", "coco", "coco_neg"}
     tr = [e for e in entries if e.src in tr_src]
     va = [e for e in entries if e.src == d_cfg["val_split"]]
+    guard = [e for e in entries if e.src == d_cfg["guard_split"]] if d_cfg.get("guard_split") else []
     if lim:                                     # smoke tests: first `lim` images of each source
         cnt: dict[str, int] = {}
         sub = []
@@ -206,7 +212,7 @@ def train_rc(cfg: dict, root: Path, out: Path, device: torch.device, max_hours: 
             if cnt.get(e.src, 0) < lim:
                 sub.append(e)
                 cnt[e.src] = cnt.get(e.src, 0) + 1
-        tr, va = sub, va[:lim]
+        tr, va, guard = sub, va[:lim], guard[:lim]
     if not tr or not va:
         raise SystemExit(f"no training ({len(tr)}) or validation ({len(va)}) images under {root}")
     kd = None
@@ -215,6 +221,8 @@ def train_rc(cfg: dict, root: Path, out: Path, device: torch.device, max_hours: 
         kd = json.loads((kp if kp.is_absolute() else root / kp).read_text(encoding="utf-8"))
     mcfg = model_config(cfg)
     model = Detector(mcfg).to(device)
+    if init:                                     # before the slow data prep: a wrong file must fail in seconds, not CU
+        init_sha = ft.load_init(model, mcfg, Path(init), t_cfg.get("init_sha256") or "")
     t_prep = time.time()
     labels = preload_labels(root, tr)
     cache = None
@@ -222,6 +230,7 @@ def train_rc(cfg: dict, root: Path, out: Path, device: torch.device, max_hours: 
         cdir = Path(d_cfg["cache_dir"]) if d_cfg.get("cache_dir") else root.parent / "_cache"
         cache = build_jpeg_cache(root, tr, W, H, cdir, workers=max(2, (os.cpu_count() or 2)))
     vc = ValCache(root, va, W, H, workers=max(2, (os.cpu_count() or 2)))
+    vg = ValCache(root, guard, W, H, workers=max(2, (os.cpu_count() or 2))) if guard else None
     print(f"data prep {time.time() - t_prep:.0f} s (labels, {'jpeg cache' if cache else 'no cache'}, val cache {len(va)})", flush=True)
     ds = TrainDataset(root, tr, W, H, A, d_cfg["min_box_px"], kd, labels=labels, cache=cache)
     loss_fn = DetLoss({**cfg["loss"], "_kd": cfg["kd"] if cfg["kd"]["enabled"] else None}, model.head.strides)
@@ -232,15 +241,56 @@ def train_rc(cfg: dict, root: Path, out: Path, device: torch.device, max_hours: 
     E = t_cfg["epochs"]
     start, best, best_ep = 0, -1.0, -1
     out.mkdir(parents=True, exist_ok=True)
-    (out / "config.json").write_text(json.dumps(cfg, indent=1), encoding="utf-8")
     last = out / "last.pt"
+    guard_base: float | None = None              # old-domain mAP of the start weights (forgetting guard)
+    best_any = -1.0                              # best score with the guard ignored -> best_any.pt (nothing paid for is lost)
+    if init and last.exists():                   # fine-tuning: keep the first config.json, log the resume separately
+        ft.check_resume(torch.load(last, map_location="cpu", weights_only=False), cfg, init_sha, out)
+    else:
+        (out / "config.json").write_text(json.dumps(cfg, indent=1), encoding="utf-8")
     if last.exists():
         ck = torch.load(last, map_location=device, weights_only=False)
         model.load_state_dict(ck["model"]); ema.ema.load_state_dict(ck["ema"]); ema.updates = ck["ema_updates"]
         opt.load_state_dict(ck["opt"]); scaler.load_state_dict(ck["scaler"])
         start, best, best_ep = ck["epoch"] + 1, ck["best"], ck["best_epoch"]
-        print(f"resumed from {last}: continuing with epoch {start + 1}/{E} (best mAP {best:.4f} @ {best_ep})", flush=True)
-    n_items = len(epoch_items(tr, d_cfg["coco_ratio"], d_cfg["neg_ratio"], d_cfg["samples_per_epoch"], random.Random(0)))
+        guard_base, best_any = ck.get("guard_base"), ck.get("best_any", -1.0)
+        print(f"resumed from {last}: continuing with epoch {start + 1}/{E} (best {'score' if init else 'mAP'} {best:.4f} @ {best_ep})", flush=True)
+
+    def sample(rng: random.Random) -> list[int]:
+        if mix:
+            return mix_items(tr, mix, d_cfg["samples_per_epoch"], rng)
+        return epoch_items(tr, d_cfg["coco_ratio"], d_cfg["neg_ratio"], d_cfg["samples_per_epoch"], rng)
+
+    def validate(ep_no: int) -> dict:
+        """EMA weights on val_split (+ guard_split) -> log fields; writes best.pt when this epoch is the best so far"""
+        nonlocal best, best_ep, guard_base, best_any
+        m = evaluate(ema.ema, vc, device, op_thr=t_cfg.get("select_thr"))
+        rec = {f"val_{k}": v for k, v in m.items() if k in ("map50_95", "ap50", "ap75", "best_f1", "recall@p0.75",
+                                                            "recall_small_16_32", "foot_err_median", "op_thr")}
+        score, ok = m["map50_95"], True
+        if t_cfg.get("select_thr") is not None:                  # fixed-threshold selection (what the exhibition runs)
+            rec.update({f"val_{k}": m[k] for k in ("precision", "recall", "f1")})
+            score = m["f1"] + 0.01 * m["map50_95"]               # mAP only breaks ties
+        if vg is not None:
+            g_map = evaluate(ema.ema, vg, device)["map50_95"]
+            guard_base = g_map if guard_base is None else guard_base
+            ok = g_map >= guard_base - t_cfg["guard_max_drop"]
+            rec.update(guard_map50_95=g_map, guard_drop=guard_base - g_map, guard_ok=ok)
+        state = {"model_cfg": mcfg.to_dict(), "ema": ema.ema.state_dict(), "epoch": ep_no, "metrics": m, "input": [W, H]}
+        if ok and score > best:
+            best, best_ep = score, ep_no
+            save_atomic(state, out / "best.pt")
+        if vg is not None and score > best_any:
+            best_any = score
+            save_atomic(state, out / "best_any.pt")
+        return rec
+
+    if init and start == 0:                      # epoch 0 = the start weights: best.pt can never end up worse than them
+        rec = validate(0)
+        with open(out / "log.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"epoch": 0, "init": Path(init).name, "init_sha256": init_sha, **rec}) + "\n")
+        print("epoch 0 (start weights): " + " ".join(f"{k} {v:.4f}" if isinstance(v, float) else f"{k} {v}" for k, v in rec.items()), flush=True)
+    n_items = len(sample(random.Random(0)))
     steps = max(1, n_items // t_cfg["batch"])
     total_it, warm_it = E * steps, max(1, int(t_cfg["warmup_epochs"] * steps))
     print(f"model {mcfg_name(cfg)} params {count_params(model):,} | input {W}x{H} | train imgs {len(tr)} "
@@ -249,7 +299,7 @@ def train_rc(cfg: dict, root: Path, out: Path, device: torch.device, max_hours: 
     for ep in range(start, E):
         t0 = time.time()
         rng = random.Random(seed * 1000 + ep)
-        items = epoch_items(tr, d_cfg["coco_ratio"], d_cfg["neg_ratio"], d_cfg["samples_per_epoch"], rng)
+        items = sample(rng)
         ds.set_epoch(items, mosaic_on=ep < E - A["close_mosaic"], epoch=ep)
         g = torch.Generator(); g.manual_seed(seed * 1000 + ep)
         dl = DataLoader(ds, batch_size=t_cfg["batch"], shuffle=False, drop_last=True, num_workers=d_cfg["workers"],
@@ -283,19 +333,13 @@ def train_rc(cfg: dict, root: Path, out: Path, device: torch.device, max_hours: 
         rec = {"epoch": ep + 1, "lr": lr, "train_sec": round(time.time() - t0, 1), **{k: v / max(nb, 1) for k, v in agg.items()}}
         if (ep + 1) % t_cfg["eval_every"] == 0 or ep >= E - t_cfg["eval_last"]:
             t1 = time.time()
-            m = evaluate(ema.ema, vc, device)
-            rec.update({f"val_{k}": v for k, v in m.items() if k in ("map50_95", "ap50", "ap75", "best_f1", "recall@p0.75",
-                                                                    "recall_small_16_32", "foot_err_median", "op_thr")})
+            rec.update(validate(ep + 1))
             rec["val_sec"] = round(time.time() - t1, 1)
-            if m["map50_95"] > best:
-                best, best_ep = m["map50_95"], ep + 1
-                save_atomic({"model_cfg": mcfg.to_dict(), "ema": ema.ema.state_dict(), "epoch": ep + 1, "metrics": m,
-                             "input": [W, H]}, out / "best.pt")
         with open(out / "log.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(rec) + "\n")
         save_atomic({"model": model.state_dict(), "ema": ema.ema.state_dict(), "ema_updates": ema.updates,
                      "opt": opt.state_dict(), "scaler": scaler.state_dict(), "epoch": ep, "best": best, "best_epoch": best_ep,
-                     "cfg": cfg}, last)
+                     "cfg": cfg, **({"guard_base": guard_base, "best_any": best_any, "init_sha256": init_sha} if init else {})}, last)
         print(f"epoch {ep + 1}/{E} done: " + " ".join(f"{k} {v:.4f}" if isinstance(v, float) else f"{k} {v}" for k, v in rec.items())
               + f" | best {best:.4f} @ {best_ep}", flush=True)
         ep_h = (time.time() - t0) / 3600
@@ -358,7 +402,9 @@ def main() -> None:
 # Common mistakes mapped to the real key (the trainer reads yolo.cache and data.workers only).
 ALIASES = {"train.cache": "yolo.cache", "data.cache_ultralytics": "yolo.cache", "train.workers": "data.workers",
            "yolo.workers": "data.workers"}
-OPTIONAL_KEYS = {"data.cache", "data.cache_dir"}      # read with .get() by train_rc, absent from base.json
+# read with .get() by train_rc, absent from base.json (the second line only matters for fine-tuning runs)
+OPTIONAL_KEYS = {"data.cache", "data.cache_dir",
+                 "train.init", "train.init_sha256", "train.select_thr", "train.guard_max_drop", "data.mix", "data.guard_split"}
 MODEL_SECTIONS = ("act", "backbone", "neck", "head")  # model.overrides.* (fields inside are checked by model_config)
 FRESH_MARK = ".fresh_applied"
 

@@ -358,6 +358,22 @@ def epoch_items(entries: list[Entry], coco_ratio: float, neg_ratio: float, n_tot
     return items
 
 
+def mix_items(entries: list[Entry], mix: dict[str, float], n_total: int, rng: random.Random) -> list[int]:
+    """data.mix: n_total draws, `share` of them from each source.  Shares of sources that have no images are spread over
+    the rest (e.g. no person-free frames yet).  A source smaller than its quota is repeated evenly, not at random."""
+    pools = {s: [i for i, e in enumerate(entries) if e.src == s] for s in mix}
+    have = {s: float(r) for s, r in mix.items() if pools[s] and r > 0}
+    if not have or n_total <= 0:
+        raise ValueError(f"data.mix needs data.samples_per_epoch > 0 and images for at least one of {sorted(mix)}")
+    total = sum(have.values())
+    items: list[int] = []
+    for s, r in have.items():
+        k, pool = round(n_total * r / total), pools[s]
+        items += pool * (k // len(pool)) + rng.sample(pool, k % len(pool))
+    rng.shuffle(items)
+    return items
+
+
 class ValDataset(Dataset):
     """rc_car_v2 letterbox (cv2 INTER_LINEAR, pad 114) -> (img uint8 [H,W,3] BGR, gt source px [G,4], letterbox, src size)."""
 
