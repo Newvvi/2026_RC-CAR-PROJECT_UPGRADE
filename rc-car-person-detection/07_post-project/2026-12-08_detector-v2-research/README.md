@@ -1,5 +1,7 @@
 # detector v2 연구 (2026-12-08 ~ 12-13, 완료)
 
+> **이어지는 곳:** 이 연구의 코드와 결과를 [클린룸 저장소의 `ai-model/`](https://github.com/Newvvi/2026_27_CLEANROOM-ENV-CONTROL/tree/main/ai-model)로 옮겨 이어서 개발합니다. 여기 수치는 연구가 끝난 시점 그대로입니다.
+
 Raspberry Pi 4에서 **p50 ≤ 70 ms**로 도는 자체 설계 사람 검출기 rc_detector v2를 만드는 연구입니다. 목표는 차 배포 모델 S1_HN2(75.3 ms)를 대체하는 것입니다. YOLO는 비교군과 KD 교사로만 씁니다(RESEARCH_SPEC §0).
 
 > **결론:** 직접 설계한 B 모델(`p3_kd_B_s1`)이 차의 S1_HN2보다 모든 평가셋에서 정확하고(E1 mAP 0.254 → 0.325, test 0.245 → 0.317) 약 15 ms 빠릅니다(73.7 → 58.6 ms). 결과만 보려면 [FINAL_REPORT.md](FINAL_REPORT.md) §1~2를 읽으면 됩니다. 차 설정에 등록해 집에서 차로 동작을 확인했고, 기본 모델은 바꾸지 않았습니다.
