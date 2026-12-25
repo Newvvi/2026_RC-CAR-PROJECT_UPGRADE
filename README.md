@@ -51,6 +51,7 @@ flowchart LR
 | **AI 모델** | [AI 파트 안내](rc-car-person-detection/) → [v2 최종 보고서](rc-car-person-detection/07_post-project/2026-12-08_detector-v2-research/FINAL_REPORT.md) |
 | **차량 프로그램 (C++)** | [`rc_car_v2` 안내](rc_car_v2/) → [구조 설계](rc_car_v2/docs/ARCHITECTURE_V3.md) |
 | **바로 쓸 수 있는 모델** | [Pi 4 모델 Zoo](rc-car-person-detection/07_post-project/2026-12-06_pi4-model-zoo/) (파일, 성능표, Python 예제) |
+| **이어지는 개발** | RC카 프로젝트는 끝났습니다. 모델 B는 [클린룸 프로젝트의 AI 모델 개발](https://github.com/Newvvi/2026_27_CLEANROOM-ENV-CONTROL/tree/main/ai-model)에서 전시용으로 이어서 개발합니다 |
 | **전체 흐름과 용어** | [프로젝트 연표·모델 계보·용어집](docs/PROJECT_HISTORY.md) |
 
 ```text
