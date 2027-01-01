@@ -1,6 +1,8 @@
-# Person Detector v2 INT8 ONNX (선생님 제공 코드 기반, Legacy)
+# Person Detector v2 INT8 ONNX (초기 모델, Legacy)
 
-> **2026-08-07의 경량화 연습 기록입니다.** 선생님이 제공한 결과 코드와 초기 v2 모델로 "PyTorch → ONNX → INT8" 절차를 처음 돌려 본 것이고, 직접 설계한 모델이 아닙니다. INT8이 발전한 과정은 [`int8-model-evolution`](../2026-08-13_int8-model-evolution-and-finalists/)에, 팀 최종 모델은 [`05_final-release`](../../05_final-release/)에 있습니다.
+> **2026-08-07의 경량화 연습 기록입니다.** 초기에 만든 anchor 기반 v2 모델로 "PyTorch → ONNX → INT8" 절차를 처음 돌려 본 것이고, 최종 모델의 바탕이 된 `rc_detector`와는 다른 모델입니다. v2를 만든 과정은 [초기 개발 일지](../../01_model-development/2026-07-28_early-development-log/)에 있습니다. INT8이 발전한 과정은 [`int8-model-evolution`](../2026-08-13_int8-model-evolution-and-finalists/)에, 팀 최종 모델은 [`05_final-release`](../../05_final-release/)에 있습니다.
+
+> **정정 (2027-01-01):** 이 모델을 "선생님이 제공한 결과 코드"로 설명했지만, 수업 모델을 변형한 노트북에서 출발해 구조를 다시 설계하고 직접 학습한 모델입니다.
 
 ## 변환 과정
 
@@ -25,4 +27,4 @@
 - `camera_detection_v2.py`: OpenCV 카메라 시험 코드
 - `person_detector_v2_last.pth`: 마지막 epoch 체크포인트
 
-정답 라벨로 잰 정확도와 Raspberry Pi 속도는 이 단계에서 측정하지 않았습니다.
+INT8 모델의 정확도와 Raspberry Pi 속도는 이 단계에서 측정하지 않았습니다. 변환 전 체크포인트(`person_detector_v2_best.pth`, epoch 72)에는 검증셋 F1이 0.304, threshold를 0.30으로 맞춘 뒤 0.394로 저장돼 있습니다. 격자 칸 기준 값이라 이후 모델의 F1이나 mAP와 비교할 수 없습니다.
