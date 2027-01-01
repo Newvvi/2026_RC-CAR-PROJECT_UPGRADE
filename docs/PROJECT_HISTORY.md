@@ -9,7 +9,9 @@
 | 날짜 | 한 일 | 결과 | 기록 |
 |---|---|---|---|
 | 07-11 ~ 07-25 | 토요일 수업(OpenCV·스레드, PyTorch, 좌표 변환), 평일 차체 제작 | AI 파트를 맡음 | [D1~D4](../rc-car-person-detection/06_retrospective/2026-11-25_decision-record/) |
+| 07-28 ~ 08-07 | 수업 모델을 변형한 노트북들을 합쳐 v1(`finale`)을 만들고, anchor 기반 v2로 다시 설계 | 목표(Precision·Recall 각 0.6)에 못 미침. v2는 8/7 ONNX·INT8 변환 연습에 사용 | [초기 개발 일지](../rc-car-person-detection/01_model-development/2026-07-28_early-development-log/) |
 | 08-06 ~ 08-12 | 데이터를 원본 단위로 다시 나누고 모델을 처음부터 설계 | 파라미터 약 32만 개의 v1 탐지기 | [`01`](../rc-car-person-detection/01_model-development/) |
+| 08-08 ~ 08-18 | 초기 모델의 v4와, anchor를 없앤 v5를 따로 작성 | v4는 실행 오류가 남았고 v5는 파일 유실로 미완성. 이후 개발은 v1 탐지기(`rc_detector`)로 이어감 | [초기 개발 일지](../rc-car-person-detection/01_model-development/2026-07-28_early-development-log/) |
 | 08-12 | 임시 모델로 Pi 4 첫 측정 | 카메라부터 결과까지 138 ms, 2 threads가 안정적 | [Pi 1차 측정](../rc-car-person-detection/03_lightweight-deployment/2026-08-12_raspberry-pi-first-benchmark/) |
 | 08-13 ~ 08-20 | 학교 노트북 6대와 집 노트북으로 병렬 학습 | 최고 mAP는 R33 0.301, 배포용은 R46 0.262 | [`02`](../rc-car-person-detection/02_training-experiments/) |
 | 08-16 ~ 08-20 | 전체 INT8의 오탐 문제를 찾아 일부 층만 INT8로 변환 | TAIL004 (0.70 MiB, 크기 47% 감소) | [`03`](../rc-car-person-detection/03_lightweight-deployment/) |
@@ -32,7 +34,10 @@
 
 ```mermaid
 flowchart TD
-  T["선생님 수업 모델"] --> TMP["8/7 v2 INT8 연습<br/>8/12 임시 모델 (연동 확인용)"]
+  T["선생님 수업 모델"] --> TMP["8/12 임시 모델<br/>(연동 확인용)"]
+  T -->|"변형한 노트북을 통합"| F["초기 v1 (finale)"]
+  F -->|"구조를 다시 설계"| P2["초기 v2 (anchor 5개)<br/>8/7 INT8 연습"]
+  P2 --> P4["초기 v4 · v5<br/>미완성"]
   V1["v1 탐지기 rc_detector<br/>직접 설계, 32만 파라미터"] --> R4["results.4 → results.14"]
   R4 --> S1["S1 (= results20)<br/>320×240"]
   S1 -->|"사람 없는 운동장 사진 추가"| HN["<b>S1_HN2</b><br/>차 기본 모델"]
@@ -60,10 +65,19 @@ flowchart TD
 
 | 이름 | 뜻 |
 |---|---|
-| Person Detector v2 (`2026-08-06_legacy-v2-prototype`) | 선생님 코드에서 출발한 초기 모델 |
+| Person Detector v2 (`2026-08-06_legacy-v2-prototype`) | 8월 초에 만든 anchor 기반 초기 모델. 수업 모델을 변형한 노트북에서 출발해 구조를 다시 설계함 |
 | `opt_v2` | 팀 차량 코드를 11월에 정리한 복사본 |
 | `rc_car_v2` | 12월에 새로 쓴 차량 프로그램. 폴더 이름은 v2지만 V3 기능까지 들어 있음 |
 | detector v2 (`rc_detector_v2`) | 12월에 새로 설계한 탐지 모델 |
+
+**"v1"과 "v4"도 두 가지씩 있습니다.**
+
+| 이름 | 뜻 |
+|---|---|
+| 초기 v1 (`finale`) | 7월 말의 통합 노트북. 약 98만 파라미터 |
+| v1 탐지기 (`rc_detector`) | 8월에 직접 설계한 탐지기. 약 32만 파라미터. R46, TAIL004, S1_HN2의 바탕 |
+| 초기 v4 | v2를 고친 anchor 기반 노트북. 저장소에 파일 없음 |
+| temporary v4 | 8/12 임시 모델. 수업 모델과 같은 구조, 약 287만 파라미터 |
 
 **실험 번호도 세 종류입니다.**
 

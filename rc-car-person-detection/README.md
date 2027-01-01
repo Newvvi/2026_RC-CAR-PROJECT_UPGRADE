@@ -34,7 +34,7 @@ Raspberry Pi 4의 CPU만으로 사람을 실시간으로 찾는 모델을 처음
 
 | 폴더 | 시기 | 내용 |
 |---|---|---|
-| [`01_model-development`](01_model-development/) | 8월 | 데이터 분할, v1 모델·학습 코드 |
+| [`01_model-development`](01_model-development/) | 7~8월 | 초기 개발 일지, 데이터 분할, v1 모델·학습 코드 |
 | [`02_training-experiments`](02_training-experiments/) | 8월 | 날짜별 학습 설정, 결과, 비교와 선택 |
 | [`03_lightweight-deployment`](03_lightweight-deployment/) | 8월 | ONNX·INT8 변환, 카메라와 Pi 검증 |
 | [`04_team-integration`](04_team-integration/) | 8월 | 다른 파트에 넘긴 자료 |
@@ -63,6 +63,7 @@ v2는 연산이 2.7배 많은데도 더 빠릅니다. Pi 4에서는 일반 3×3 
 
 | 날짜 | 단계 | 비교·판단 |
 |---|---|---|
+| 07-28~08-18 | 초기 모델 (v1 `finale`, v2, v4, v5) | 격자 칸 기준 F1이 0.3대에 머물러 목표에 못 미침. 최종 모델로 이어지지 않음 ([초기 개발 일지](01_model-development/2026-07-28_early-development-log/)) |
 | 08-06 | 데이터 준비 | 원본 split의 난이도 편향과 같은 원본의 중복을 확인. 원본·영상 그룹 단위로 다시 나눔(v1_grouped) |
 | 08-10~12 | 모델 기반 구현 | backbone, FPN, head, 할당, 손실, 지표, 이어학습을 단계별로 검증 |
 | 08-12 | 초기 학습·Pi 시험 | 소량 과적합과 GPU 학습 성공. 임시 모델로 Pi 배포 경로 확인 |

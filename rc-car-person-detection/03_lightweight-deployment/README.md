@@ -10,7 +10,7 @@ PyTorch checkpoint를 ONNX로 변환하고 FP32, full INT8, selective INT8을 �
 
 | 날짜 | 폴더 | 상태 | 설명 |
 |---|---|---|---|
-| 2026-08-07 | [`legacy-int8-onnx`](2026-08-07_legacy-int8-onnx/) | Legacy | 선생님 제공 초기 Person Detector v2를 임시 ONNX/INT8로 변환 |
+| 2026-08-07 | [`legacy-int8-onnx`](2026-08-07_legacy-int8-onnx/) | Legacy | 초기에 만든 Person Detector v2(anchor 기반)를 임시 ONNX/INT8로 변환 |
 | 2026-08-12 | [`preliminary-calibration-handoff`](2026-08-12_preliminary-calibration-handoff/) | Legacy / 인계 | custom 최종 모델 전 팀 연동 확인용 FP32/INT8 |
 | 2026-08-12 | [`raspberry-pi-first-benchmark`](2026-08-12_raspberry-pi-first-benchmark/) | 완료 | OV5647 + Pi 1차 실측, thread 수·지연·발열 확인 |
 | 2026-08-13 | [`int8-model-evolution-and-finalists`](2026-08-13_int8-model-evolution-and-finalists/) | 완료 | 초기 경량화 모델의 목적과 변화 과정 비교 |
